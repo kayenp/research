@@ -219,6 +219,12 @@ check('the empty composer shows its hint, and Copy and Clear are disabled', awai
 await js(`document.querySelector('[data-tpl="plan-1"] .lines').children[0].querySelector('.add').click()`);
 check('+ copies a line into the composer, with its label', (await comp()) === 'plan-1:0' && (await js(`document.querySelector('.comp-lines .src-tag').textContent`)) === 'from Step 5');
 
+// Each icon button shows its label on mouse-over. The drag handle does not.
+const tips = await js(`(()=>{const out={}; for (const c of ['up','down','edit','add','del']) { const bs=[...document.querySelectorAll('.act.'+c)];
+  out[c]=bs.length>0 && bs.every(b=>b.title!=='' && b.title===b.getAttribute('aria-label')); }
+  out.handle=[...document.querySelectorAll('.handle')].every(h=>!h.title); return out;})()`);
+check('icon buttons have a mouse-over label equal to their aria-label, and handles have none', Object.values(tips).every(Boolean), JSON.stringify(tips));
+
 // A value goes with the copy. A later value in the guide does not change the copy.
 await js(`(()=>{const f=document.querySelector('[data-tpl="context-1"] .field'); f.focus(); document.execCommand('insertText', false, 'a dev');})()`);
 [x, y] = await handleAt('context-1', 0);

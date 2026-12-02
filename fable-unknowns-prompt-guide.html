@@ -624,6 +624,9 @@ var FableState = (function () {
     var b = el('button', cls, label);
     b.type = 'button';
     if (aria) b.setAttribute('aria-label', aria);
+    // An icon button of a line also shows its label on mouse-over. The drag handle does not: its label is a long
+    // screen reader hint.
+    if (aria && /\bact\b/.test(cls)) b.title = aria;
     return b;
   }
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
