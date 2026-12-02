@@ -14,7 +14,7 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 |---|---|
 | 1. `docs(guide): put each template sentence on its own line` | done |
 | 2. `feat(guide): reorder template lines and reset the whole guide` | done |
-| 3. `feat(guide): add the prompt composer` | not started |
+| 3. `feat(guide): add the prompt composer` | done |
 | 4. `feat(guide): save, load and export composer presets` | not started |
 
 ## Deviations
@@ -37,3 +37,21 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   hint count as two blanks.
 - **2026-12-02, commit 2, the template check.** The new script has comments that contain the text `<pre>`. Thus
   `tools/check` now reads only a `<pre>` that opens in a `class="tpl"` block.
+- **2026-12-02, commit 3, one more state function.** The plan did not name `setComposerValue`. The composer lines
+  keep their fields, and this function sets the value of one field of one composer line. It does not change the
+  guide.
+- **2026-12-02, commit 3, limits on the composer.** The plan gave limits only for import: 200 lines and 10,000
+  characters in each piece. The composer now uses the same limits, so that a preset can always go through import.
+  `copyToComposer` refuses a line when the composer has 200 lines. `editComposerLine` refuses text of more than
+  10,000 characters. `migrate` skips each malformed saved composer line, and keeps a maximum of 200 lines.
+- **2026-12-02, commit 3, Undo for remove and edit.** Choice 6 names Reset all, Clear and Delete. The plan gives
+  Undo to the edit of a composer line. The remove button of a composer line also gets an Undo, because a remove
+  cannot be reversed without it.
+- **2026-12-02, commit 3, Undo and later changes.** An Undo puts back only its own part: the guide or the composer.
+  If the owner changes that part after the action, the Undo button goes away. Thus an Undo never removes later
+  work. Before this change, the Undo of Reset all put back the full state, with the composer.
+- **2026-12-02, commit 3, the edit of a line.** Enter or a click outside the text box saves the edit. Escape
+  cancels it. If the text did not change, the line keeps its fields. Empty text does not change the line, because
+  the remove button does that work, with an Undo.
+- **2026-12-02, commit 3, the drawer.** On a narrow screen, the drawer opens when a drag starts, and it stays open
+  after the drop. The + button does not open the drawer. The bar shows the new line count.
