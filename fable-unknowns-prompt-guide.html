@@ -150,8 +150,8 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="step a" id="brainstorm">
 <h3><span class="num">1</span> Brainstorms and prototypes</h3>
 <p class="when">The author starts almost every coding session with this. Do it early, because changes you find during the build cost more.</p>
-<div class="tpl"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>. Search the codebase and brainstorm 10
-places where we could act, ordered from cheapest to most ambitious.</pre></div>
+<div class="tpl"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>.
+Search the codebase and brainstorm 10 places where we could act, ordered from cheapest to most ambitious.</pre></div>
 <div class="tpl"><pre>I want <span class="field" data-hint="thing" role="textbox" aria-label="thing" tabindex="0"></span>, but I don't know what good looks like or what is possible.
 Make one HTML page that shows 4 very different design directions, with fake data.</pre></div>
 </section>
@@ -160,8 +160,7 @@ Make one HTML page that shows 4 very different design directions, with fake data
 <h3><span class="num">2</span> Blind spot pass</h3>
 <p class="when">The article says that when you start work, finding your blind spots is one of the most useful things you can do. It finds your unknown unknowns.</p>
 <div class="tpl"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
-Do a blind spot pass: find the unknown unknowns that matter for this task,
-teach me what I need to know, and help me write a better prompt for it.</pre></div>
+Do a blind spot pass: find the unknown unknowns that matter for this task, teach me what I need to know, and help me write a better prompt for it.</pre></div>
 <p>This also works outside code, for example: "I don't know what color grading is, but I need to grade this video. Teach me."</p>
 </section>
 
@@ -171,7 +170,8 @@ teach me what I need to know, and help me write a better prompt for it.</pre></d
 <div class="tpl"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
 Where I am in my thinking: <span class="field" data-hint="what I have decided / what I have not decided" role="textbox" aria-label="what I have decided / what I have not decided" tabindex="0"></span>.
 What I don't know: <span class="field" data-hint="areas I am new to" role="textbox" aria-label="areas I am new to" tabindex="0"></span>.
-Act as a thought partner. If my plan looks wrong once you see the code, tell me.</pre></div>
+Act as a thought partner.
+If my plan looks wrong once you see the code, tell me.</pre></div>
 </section>
 
 <section class="ref" id="references">
@@ -191,9 +191,10 @@ Ask first the questions whose answers would change the architecture.</pre></div>
 <section class="step a" id="plan">
 <h3><span class="num">5</span> Implementation plan</h3>
 <p class="when">Do this when you think you are ready to build.</p>
-<div class="tpl"><pre>Write an implementation plan in HTML. Put first the decisions I am most likely
-to change: data model changes, new interfaces, and anything users see.
-Put the mechanical refactoring at the bottom. I trust you on that part.</pre></div>
+<div class="tpl"><pre>Write an implementation plan in HTML.
+Put first the decisions I am most likely to change: data model changes, new interfaces, and anything users see.
+Put the mechanical refactoring at the bottom.
+I trust you on that part.</pre></div>
 </section>
 
 <h2 id="phase-b" class="phase"><span class="ph b">Phase B</span> While you build</h2>
@@ -201,8 +202,8 @@ Put the mechanical refactoring at the bottom. I trust you on that part.</pre></d
 <section class="step b" id="notes">
 <h3><span class="num">6</span> New session, with implementation notes</h3>
 <p class="when">Open a <strong>fresh session</strong> and give it the spec, the prototype and the plan. Then it starts with clean context.</p>
-<div class="tpl"><pre>Keep an implementation-notes.md file. If an edge case makes you leave the plan,
-choose the conservative option, write it under a "Deviations" heading, and continue.</pre></div>
+<div class="tpl"><pre>Keep an implementation-notes.md file.
+If an edge case makes you leave the plan, choose the conservative option, write it under a "Deviations" heading, and continue.</pre></div>
 </section>
 
 <h2 id="phase-c" class="phase"><span class="ph c">Phase C</span> After you build</h2>
@@ -211,15 +212,16 @@ choose the conservative option, write it under a "Deviations" heading, and conti
 <section class="step c" id="quiz">
 <h3><span class="num">7</span> Quiz, then merge</h3>
 <p class="when">The article says to merge only after you pass the quiz with no mistakes.</p>
-<div class="tpl"><pre>I want to understand everything in this change. Write an HTML report with context,
-intuition and what was done. End it with a quiz on the change that I must pass.</pre></div>
+<div class="tpl"><pre>I want to understand everything in this change.
+Write an HTML report with context, intuition and what was done.
+End it with a quiz on the change that I must pass.</pre></div>
 </section>
 
 <section class="step c" id="pitch">
 <h3><span class="num">8</span> Pitch or explainer</h3>
 <p class="when">Use this when other people need to agree with the change.</p>
-<div class="tpl"><pre>Put the prototype, the spec and the implementation notes into one doc that I can
-post to get buy-in. Start with the demo.</pre></div>
+<div class="tpl"><pre>Put the prototype, the spec and the implementation notes into one doc that I can post to get buy-in.
+Start with the demo.</pre></div>
 </section>
 
 <h2 id="wrong">When things go wrong</h2>

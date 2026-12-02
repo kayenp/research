@@ -57,6 +57,19 @@ ids() {
   grep -oE ' id="[^"]+"' | sed -E 's/ id="([^"]+)"/\1/'
 }
 
+# Writes the text lines of each <pre> template of the page on stdin, with the tags removed.
+template_lines() {
+  awk '
+    /<pre>/ { inpre = 1; sub(/.*<pre>/, "") }
+    inpre {
+      line = $0
+      last = sub(/<\/pre>.*/, "", line)
+      gsub(/<[^>]*>/, "", line)
+      print line
+      if (last) inpre = 0
+    }'
+}
+
 check_fable() {
   local page="$root/$fable" missing nav body order phrase
   if [ ! -f "$page" ]; then
@@ -88,6 +101,22 @@ check_fable() {
     pass "$fable: Phase A starts with brainstorm, blind-spot, context"
   else
     fail "$fable: Phase A starts with '$order', not 'brainstorm blind-spot context'"
+  fi
+
+  # Decision 0001, choice 9: each template line holds one full sentence.
+  local lines bad
+  lines="$(template_lines < "$page")"
+  bad="$(printf '%s\n' "$lines" | grep -vE '[.?!]$')"
+  if [ -n "$lines" ] && [ -z "$bad" ]; then
+    pass "$fable: each template line ends with . ? or !"
+  else
+    fail "$fable: template lines with no sentence end: $(printf '%s' "$bad" | tr '\n' '|')"
+  fi
+  bad="$(printf '%s\n' "$lines" | grep -E '[.?!] +[A-Z]')"
+  if [ -n "$lines" ] && [ -z "$bad" ]; then
+    pass "$fable: no template line holds two sentences"
+  else
+    fail "$fable: template lines with two sentences: $(printf '%s' "$bad" | tr '\n' '|')"
   fi
 
   for phrase in "Start every task with this" "calls this the way to start work"; do
