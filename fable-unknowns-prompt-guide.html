@@ -101,17 +101,17 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line);
 <ol>
 <li><a href="#core">The core idea</a></li>
 <li><a href="#phase-a">Phase A: Before you build</a></li>
-<li><a href="#step-1">Step 1: Context block</a></li>
-<li><a href="#step-2">Step 2: Blind spot pass</a></li>
-<li><a href="#step-3">Step 3: Brainstorms and prototypes</a></li>
+<li><a href="#brainstorm">Step 1: Brainstorms and prototypes</a></li>
+<li><a href="#blind-spot">Step 2: Blind spot pass</a></li>
+<li><a href="#context">Step 3: Context block</a></li>
 <li><a href="#references">References (use whenever)</a></li>
-<li><a href="#step-4">Step 4: Interview</a></li>
-<li><a href="#step-5">Step 5: Implementation plan</a></li>
+<li><a href="#interview">Step 4: Interview</a></li>
+<li><a href="#plan">Step 5: Implementation plan</a></li>
 <li><a href="#phase-b">Phase B: While you build</a></li>
-<li><a href="#step-6">Step 6: New session with notes</a></li>
+<li><a href="#notes">Step 6: New session with notes</a></li>
 <li><a href="#phase-c">Phase C: After you build</a></li>
-<li><a href="#step-7">Step 7: Quiz, then merge</a></li>
-<li><a href="#step-8">Step 8: Pitch or explainer</a></li>
+<li><a href="#quiz">Step 7: Quiz, then merge</a></li>
+<li><a href="#pitch">Step 8: Pitch or explainer</a></li>
 <li><a href="#wrong">When things go wrong</a></li>
 </ol>
 </nav>
@@ -127,10 +127,10 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line);
 <table>
 <thead><tr><th>Type</th><th>Meaning</th><th>Steps that help <span class="note">opinion</span></th></tr></thead>
 <tbody>
-<tr><td><strong>Known knowns</strong></td><td>What you put in your prompt</td><td><a href="#step-1">Step 1</a>, <a href="#step-5">Step 5</a></td></tr>
-<tr><td><strong>Known unknowns</strong></td><td>What you know you have not decided yet</td><td><a href="#step-4">Step 4</a></td></tr>
-<tr><td><strong>Unknown knowns</strong></td><td>What is so obvious that you never write it down, but you know it when you see it</td><td><a href="#step-3">Step 3</a>, <a href="#references">references</a></td></tr>
-<tr><td><strong>Unknown unknowns</strong></td><td>What you have not thought of at all</td><td><a href="#step-2">Step 2</a></td></tr>
+<tr><td><strong>Known knowns</strong></td><td>What you put in your prompt</td><td><a href="#context">Step 3</a>, <a href="#plan">Step 5</a></td></tr>
+<tr><td><strong>Known unknowns</strong></td><td>What you know you have not decided yet</td><td><a href="#interview">Step 4</a></td></tr>
+<tr><td><strong>Unknown knowns</strong></td><td>What is so obvious that you never write it down, but you know it when you see it</td><td><a href="#brainstorm">Step 1</a>, <a href="#references">references</a></td></tr>
+<tr><td><strong>Unknown unknowns</strong></td><td>What you have not thought of at all</td><td><a href="#blind-spot">Step 2</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -145,49 +145,50 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line);
 </div>
 
 <h2 id="phase-a" class="phase"><span class="ph a">Phase A</span> Before you build</h2>
+<p>The article gives no fixed order for these steps. This page puts brainstorming first. <span class="note">opinion</span></p>
 
-<section class="step a" id="step-1">
-<h3><span class="num">1</span> Context block</h3>
-<p class="when">Start every task with this.</p>
-<div class="tpl"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
-Where I am in my thinking: <span class="field" data-hint="what I have decided / what I have not decided" role="textbox" aria-label="what I have decided / what I have not decided" tabindex="0"></span>.
-What I don't know: <span class="field" data-hint="areas I am new to" role="textbox" aria-label="areas I am new to" tabindex="0"></span>.
-Act as a thought partner. If my plan looks wrong once you see the code, tell me.</pre></div>
-</section>
-
-<section class="step a" id="step-2">
-<h3><span class="num">2</span> Blind spot pass</h3>
-<p class="when">The article calls this the way to start work. It finds your unknown unknowns.</p>
-<div class="tpl"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
-Do a blind spot pass: find the unknown unknowns that matter for this task,
-teach me what I need to know, and help me write a better prompt for it.</pre></div>
-<p>This also works outside code, for example: "I don't know what color grading is, but I need to grade this video. Teach me."</p>
-</section>
-
-<section class="step a" id="step-3">
-<h3><span class="num">3</span> Brainstorms and prototypes</h3>
-<p class="when">The author starts almost every session with this. Do it early, because changes you find during the build cost more.</p>
+<section class="step a" id="brainstorm">
+<h3><span class="num">1</span> Brainstorms and prototypes</h3>
+<p class="when">The author starts almost every coding session with this. Do it early, because changes you find during the build cost more.</p>
 <div class="tpl"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>. Search the codebase and brainstorm 10
 places where we could act, ordered from cheapest to most ambitious.</pre></div>
 <div class="tpl"><pre>I want <span class="field" data-hint="thing" role="textbox" aria-label="thing" tabindex="0"></span>, but I don't know what good looks like or what is possible.
 Make one HTML page that shows 4 very different design directions, with fake data.</pre></div>
 </section>
 
+<section class="step a" id="blind-spot">
+<h3><span class="num">2</span> Blind spot pass</h3>
+<p class="when">The article says that when you start work, finding your blind spots is one of the most useful things you can do. It finds your unknown unknowns.</p>
+<div class="tpl"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
+Do a blind spot pass: find the unknown unknowns that matter for this task,
+teach me what I need to know, and help me write a better prompt for it.</pre></div>
+<p>This also works outside code, for example: "I don't know what color grading is, but I need to grade this video. Teach me."</p>
+</section>
+
+<section class="step a" id="context">
+<h3><span class="num">3</span> Context block</h3>
+<p class="when">Put this at the top of your first prompt. The article calls context about your starting point the most important part of the process.</p>
+<div class="tpl"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
+Where I am in my thinking: <span class="field" data-hint="what I have decided / what I have not decided" role="textbox" aria-label="what I have decided / what I have not decided" tabindex="0"></span>.
+What I don't know: <span class="field" data-hint="areas I am new to" role="textbox" aria-label="areas I am new to" tabindex="0"></span>.
+Act as a thought partner. If my plan looks wrong once you see the code, tell me.</pre></div>
+</section>
+
 <section class="ref" id="references">
 <h3>References: use whenever you need them</h3>
-<p class="when">The article gives references no set place in the order. Use one when you can't describe what you want in detail. Source code is the best reference, even in another language. If you already have one, put it in Step 1.</p>
+<p class="when">The article gives references no set place in the order. Use one when you can't describe what you want in detail. Source code is the best reference, even in another language. If you already have one, put it in your context block (Step 3).</p>
 <div class="tpl"><pre><span class="field" data-hint="path/to/folder" role="textbox" aria-label="path/to/folder" tabindex="0"></span> already does the exact <span class="field" data-hint="behavior" role="textbox" aria-label="behavior" tabindex="0"></span> I want.
 Rebuild the same behavior in <span class="field" data-hint="target module/language" role="textbox" aria-label="target module/language" tabindex="0"></span>.</pre></div>
 </section>
 
-<section class="step a" id="step-4">
+<section class="step a" id="interview">
 <h3><span class="num">4</span> Interview</h3>
 <p class="when">The article puts this after brainstorming, when some unknowns are still open. Give enough context that the questions are on target.</p>
 <div class="tpl"><pre>Interview me one question at a time about anything unclear in this task.
 Ask first the questions whose answers would change the architecture.</pre></div>
 </section>
 
-<section class="step a" id="step-5">
+<section class="step a" id="plan">
 <h3><span class="num">5</span> Implementation plan</h3>
 <p class="when">Do this when you think you are ready to build.</p>
 <div class="tpl"><pre>Write an implementation plan in HTML. Put first the decisions I am most likely
@@ -197,7 +198,7 @@ Put the mechanical refactoring at the bottom. I trust you on that part.</pre></d
 
 <h2 id="phase-b" class="phase"><span class="ph b">Phase B</span> While you build</h2>
 
-<section class="step b" id="step-6">
+<section class="step b" id="notes">
 <h3><span class="num">6</span> New session, with implementation notes</h3>
 <p class="when">Open a <strong>fresh session</strong> and give it the spec, the prototype and the plan. Then it starts with clean context.</p>
 <div class="tpl"><pre>Keep an implementation-notes.md file. If an edge case makes you leave the plan,
@@ -207,14 +208,14 @@ choose the conservative option, write it under a "Deviations" heading, and conti
 <h2 id="phase-c" class="phase"><span class="ph c">Phase C</span> After you build</h2>
 <p>The article gives no order for Steps 7 and 8. The quiz comes first here, so you understand the change before you pitch it. <span class="note">opinion</span></p>
 
-<section class="step c" id="step-7">
+<section class="step c" id="quiz">
 <h3><span class="num">7</span> Quiz, then merge</h3>
 <p class="when">The article says to merge only after you pass the quiz with no mistakes.</p>
 <div class="tpl"><pre>I want to understand everything in this change. Write an HTML report with context,
 intuition and what was done. End it with a quiz on the change that I must pass.</pre></div>
 </section>
 
-<section class="step c" id="step-8">
+<section class="step c" id="pitch">
 <h3><span class="num">8</span> Pitch or explainer</h3>
 <p class="when">Use this when other people need to agree with the change.</p>
 <div class="tpl"><pre>Put the prototype, the spec and the implementation notes into one doc that I can
@@ -223,7 +224,7 @@ post to get buy-in. Start with the demo.</pre></div>
 
 <h2 id="wrong">When things go wrong</h2>
 <ul>
-<li><strong>The process loops.</strong> Unknowns can come up deep in the build. When one does, go back to <a href="#step-2">Step 2</a>, <a href="#step-3">3</a> or <a href="#step-4">4</a>.</li>
+<li><strong>The process loops.</strong> Unknowns can come up deep in the build. When one does, go back to <a href="#brainstorm">Step 1</a>, <a href="#blind-spot">2</a> or <a href="#interview">4</a>.</li>
 <li><strong>If a long task comes back wrong,</strong> spend more time on its unknowns, or write a plan that lets you change course. Don't just send more detailed orders.</li>
 </ul>
 

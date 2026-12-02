@@ -9,6 +9,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 site="https://kayenp.github.io/research"
 guide="claude-online-research-guide.html"
 title="<title>Online research with Claude</title>"
+fable="fable-unknowns-prompt-guide.html"
 faults=0
 
 pass() { printf 'PASS %s\n' "$1"; }
@@ -43,6 +44,59 @@ check_local() {
   else
     fail ".nojekyll is not a file"
   fi
+  check_fable
+}
+
+# Writes the targets of the in-page links of the text on stdin, one on each line.
+link_targets() {
+  grep -oE 'href="#[^"]+"' | sed -E 's/href="#([^"]+)"/\1/'
+}
+
+# Writes the id values of the text on stdin, one on each line.
+ids() {
+  grep -oE ' id="[^"]+"' | sed -E 's/ id="([^"]+)"/\1/'
+}
+
+check_fable() {
+  local page="$root/$fable" missing nav body order phrase
+  if [ ! -f "$page" ]; then
+    fail "$fable is not a file"
+    return
+  fi
+
+  missing=""
+  for target in $(link_targets < "$page" | sort -u); do
+    ids < "$page" | grep -qxF "$target" || missing="$missing $target"
+  done
+  if [ -z "$missing" ]; then
+    pass "$fable: each in-page link has a target"
+  else
+    fail "$fable: links with no target:$missing"
+  fi
+
+  # The Contents list must give the sections in the order of the page.
+  nav="$(sed -n '/<nav/,/<\/nav>/p' "$page" | link_targets | tr '\n' ' ')"
+  body="$(sed '/<nav/,/<\/nav>/d' "$page" | ids | tr '\n' ' ')"
+  if [ -n "$nav" ] && [ "$nav" = "$body" ]; then
+    pass "$fable: the Contents list follows the order of the sections"
+  else
+    fail "$fable: the Contents list gives '$nav', the page gives '$body'"
+  fi
+
+  order="$(ids < "$page" | grep -xE 'brainstorm|blind-spot|context' | tr '\n' ' ')"
+  if [ "$order" = "brainstorm blind-spot context " ]; then
+    pass "$fable: Phase A starts with brainstorm, blind-spot, context"
+  else
+    fail "$fable: Phase A starts with '$order', not 'brainstorm blind-spot context'"
+  fi
+
+  for phrase in "Start every task with this" "calls this the way to start work"; do
+    if grep -qF "$phrase" "$page"; then
+      fail "$fable: the old note '$phrase' is in the page"
+    else
+      pass "$fable: the old note '$phrase' is not in the page"
+    fi
+  done
 }
 
 # Gets one page of the site. Writes the body to the file $2 and the status to stdout.
