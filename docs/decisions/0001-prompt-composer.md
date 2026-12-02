@@ -51,7 +51,8 @@ The owner accepted the state model with the custom drag, and the JSON export of 
 11. **Drag.** A custom drag on pointer events works for mouse, pen and touch. Buttons and keys do each drag action
     too, because WCAG 2.2 criterion 2.5.7 requires an alternative to drag.
 12. **Composer place.** On screens of 1200 px and wider, the composer is a side panel that stays in view. On narrow
-    screens, it is a drawer at the bottom of the screen.
+    screens, it is a drawer at the bottom of the screen. The drawer slides up from its bar in 200 ms when it opens.
+    If the system setting asks for reduced motion, the drawer opens with no slide. The drawer closes with no slide.
 
 ## Data model and formats
 The plan, section "Proposed changes", parts 1 and 2, gives the full shapes. The main points:

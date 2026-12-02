@@ -1,6 +1,6 @@
 // Browser checks of the composer: drives headless Chrome over CDP with real input events.
 // Needs google-chrome on the PATH and Node 22 or newer (global WebSocket and fetch).
-// Run: node tests/browser/drive.mjs (80 checks at 1280 px), node tests/browser/drive.mjs 390 (8 checks, narrow).
+// Run: node tests/browser/drive.mjs (80 checks at 1280 px), node tests/browser/drive.mjs 390 (10 checks, narrow).
 // Exit 0: each check passed. Exit 1: a check failed.
 import { spawn } from 'node:child_process';
 import { rmSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -109,6 +109,8 @@ if (width < 1200) {
   for (let i = 1; i <= 3; i++) await mouse('mouseMoved', x, y + 4 * i);
   await sleep(30);
   const opened = await js(`document.querySelector('.composer').classList.contains('open') && getComputedStyle(document.querySelector('.comp-body')).display!=='none'`);
+  // The drawer slides up when it opens, so the target is read after the slide.
+  await js(`Promise.all(document.getAnimations().map(a=>a.finished))`);
   const [tx, ty] = await compBox();
   for (let i = 1; i <= 8; i++) await mouse('mouseMoved', x + (tx - x) * i / 8, y + 12 + (ty - y - 12) * i / 8);
   await sleep(30);
@@ -119,12 +121,22 @@ if (width < 1200) {
   check('narrow: the bar counts the lines', await js(`document.querySelector('.comp-bar').textContent`) === 'Composer · 1 line ▼');
   await btn('.comp-bar');
   check('narrow: the bar closes the drawer', await js(`getComputedStyle(document.querySelector('.comp-body')).display==='none' && document.querySelector('.comp-bar').getAttribute('aria-expanded')==='false'`));
-  await btn('.comp-bar');
+  // At time 0 of the slide, the bar is where the closed bar was, so the bar does not jump.
+  const closedTop = await js(`document.querySelector('.comp-bar').getBoundingClientRect().top`);
+  // The click and the reads are in one call, so the slide cannot end before the reads.
+  const slide = await js(`(()=>{document.querySelector('.comp-bar').click(); const a=document.querySelector('.composer').getAnimations().find(x=>x.animationName==='drawer-up'); if(!a) return 'none';
+    a.pause(); a.currentTime=0; const t=document.querySelector('.comp-bar').getBoundingClientRect().top, d=a.effect.getTiming().duration; a.finish(); return [t, d];})()`);
+  check('narrow: the drawer slides up from the bar when it opens', Array.isArray(slide) && Math.abs(slide[0] - closedTop) <= 1 && slide[1] <= 300,
+    `${JSON.stringify(slide)}, closed bar top ${closedTop}`);
   await js(`(()=>{const i=document.querySelector('.preset-save input'); i.scrollIntoView({block:'nearest',behavior:'instant'}); i.focus();})()`);
   await send('Input.insertText', { text: 'Phone' });
   await key('Enter', 'Enter', 13);
   check('narrow: the presets are in the drawer and Save works there', await js(`(()=>{const r=document.querySelector('.preset-save input').getBoundingClientRect(); return r.width>100 && r.bottom<=innerHeight;})()`) &&
     (await js(`[...document.querySelectorAll('.preset-name')].map(e=>e.textContent).join()`)) === 'Phone');
+  await btn('.comp-bar');
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  check('narrow: with reduced motion, the drawer opens with no slide', await js(`(()=>{const c=document.querySelector('.composer'); document.querySelector('.comp-bar').click();
+    return c.getAnimations().length===0 && getComputedStyle(c).animationName==='none' && getComputedStyle(document.querySelector('.comp-body')).display!=='none';})()`));
   check('no script errors', errors.length === 0, errors.join(' | '));
   await finish(fails ? 1 : 0);
 }

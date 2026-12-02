@@ -138,6 +138,11 @@ h3.preset-head { font-size: 0.95rem; margin: 0 0 8px; }
   h2.comp-head { display: none; }
   .composer:not(.open) .comp-body { display: none; }
 }
+/* The drawer slides up from its bar when it opens. 48px is the min-height of the bar. */
+@keyframes drawer-up { from { transform: translateY(calc(100% - 48px)); } }
+@media (max-width: 1199.98px) and (prefers-reduced-motion: no-preference) {
+  .composer.open { animation: drawer-up 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
 .drag-label { position: fixed; z-index: 20; pointer-events: none; padding: 2px 9px; border-radius: 10px;
   background: var(--accent); color: var(--bg); font: 700 0.72rem system-ui, sans-serif; }
 .drop-line { position: fixed; z-index: 19; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
