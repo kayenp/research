@@ -1291,8 +1291,10 @@ var FableState = (function () {
   }
 
   // Another tab changed the storage. This tab takes the new value, so that its next save keeps the change of the
-  // other tab. Each Undo of the changed part goes away, because it would put back the old value over the change.
-  // The tab does not write back, so two tabs do not answer each other.
+  // other tab. Each Undo of the changed key goes away, because it would put back the old value over the change.
+  // The working state is one key, so a change to it removes the Undo of the guide and of the composer.
+  // An open Rename or line edit is lost, and the tab tells why. The tab does not write back, so two tabs do not
+  // answer each other.
   function readKey(e, key) {
     try { return JSON.parse(e.key === key ? e.newValue : localStorage.getItem(key)); } catch (x) { return null; }
   }
@@ -1306,6 +1308,7 @@ var FableState = (function () {
       if (renaming) tell('Presets changed in another tab.');
     }
     if (e.key === KEY || e.key === null) {
+      var editing = !!comp.list.querySelector('textarea');
       endDrag();
       lifted = null;
       dropUndo(toolsNotice);
@@ -1314,6 +1317,7 @@ var FableState = (function () {
       renderAll();
       renderComposer();
       updateBar();
+      if (editing) { showNotice(comp.notice, 'The composer changed in another tab.'); say('The composer changed in another tab.'); }
     }
   });
 

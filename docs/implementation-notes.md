@@ -101,6 +101,11 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   pick-up stops. Headless Chrome showed that the `storage` event reaches a page that has a `file://` address.
   Firefox and Safari are not verified. Two saves in the same moment, in two tabs, can still lose one save. A
   person cannot do two saves so fast.
+- **2026-12-02, after the build, an open line edit and two tabs.** A check in headless Chrome showed a gap. If
+  another tab changes the working state while the owner edits a composer line, the edit goes away. Before this
+  fix, the text was lost with no notice, and the focus went to the page body. Now the composer shows the notice
+  "The composer changed in another tab." The edit still goes away, because a merge of the two states needs much
+  more code for a rare case. The typed text does not go into the storage, so the change of the other tab stays.
 
 ## Checks
 - `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the

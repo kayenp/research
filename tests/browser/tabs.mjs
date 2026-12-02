@@ -112,6 +112,16 @@ try {
     await sleep(300);
     check('state: a composer change in tab B removes the Clear Undo in tab A', clearUndo && !(await undoWith(a, 'Composer cleared.')) && (await rows(a)) === 1,
       `undo before ${clearUndo}, after ${await undoWith(a, 'Composer cleared.')}, rows ${await rows(a)}`);
+    // 3. An open line edit in tab A is lost when tab B changes the state, so tab A tells why.
+    await a.js(`document.querySelector('.comp-lines .row .edit').click()`);
+    await a.js(`(()=>{const t=document.querySelector('.comp-lines textarea.edit'); t.select(); document.execCommand('insertText', false, 'half typed');})()`);
+    await b.js(`document.querySelector('[data-tpl] .act.add').click()`);
+    await sleep(300);
+    const compNotice = await a.js(`document.querySelector('.composer .tools .notice').textContent`);
+    check('state: an open line edit in tab A ends with a notice when tab B changes the state',
+      compNotice === 'The composer changed in another tab.' && !(await a.js(`!!document.querySelector('.comp-lines textarea')`)) && (await rows(a)) === 2 &&
+      !(await b.js(`localStorage.getItem('fable-guide:state:v1').includes('half typed')`)),
+      `notice '${compNotice}', rows ${await rows(a)}`);
     check('no script errors', errors.length === 0, errors.join(' | '));
   }
 } catch (e) { console.log(`FAIL the driver stopped: ${e.message}`); fails++; }
