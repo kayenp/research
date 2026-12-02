@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Finding your unknowns: a prompt guide for Claude Fable</title>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --ink: #1d1c1a; --soft: #5b5850; --line: #e2ded4;
+  --accent: #b4532a; --accent-bg: #fbeee6; --code-bg: #f1eee6;
+  --a-bg: #e8eefb; --a-ink: #27408b; --b-bg: #fbf0d6; --b-ink: #7a5300; --c-bg: #e3f3e8; --c-ink: #1d6638;
+  --s-bg: #ece6f7; --s-ink: #4b2f8a; --warn: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171614; --panel: #201f1c; --ink: #ece9e1; --soft: #a9a497; --line: #37352f;
+    --accent: #e8926a; --accent-bg: #33231b; --code-bg: #2a2824;
+    --a-bg: #1f2a47; --a-ink: #b3c5f5; --b-bg: #3a2e12; --b-ink: #edcf85; --c-bg: #1a3324; --c-ink: #a5dcb7;
+    --s-bg: #2c2444; --s-ink: #cdbdf2; --warn: #ff8a7a;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+header.top { border-bottom: 2px solid var(--line); padding-bottom: 20px; margin-bottom: 24px; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.45rem; line-height: 1.25; margin: 48px 0 12px; padding-top: 12px; border-top: 2px solid var(--line); }
+h3 { font-size: 1.12rem; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+p { margin: 0 0 14px; }
+a { color: var(--accent); }
+.src { font-size: 0.9rem; color: var(--soft); margin: 0; }
+nav { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 0 0 8px; }
+nav strong { display: block; margin-bottom: 6px; }
+nav ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 0.94rem; }
+nav li { margin-bottom: 3px; break-inside: avoid; }
+ul { padding-left: 24px; margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font: 0.88em ui-monospace, Menlo, Consolas, monospace; }
+.tpl { margin: 0 0 14px; }
+.tools { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+button.tool { font: 600 0.75rem system-ui, sans-serif; color: var(--soft); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+button.tool:hover { color: var(--ink); border-color: var(--soft); }
+button.tool.primary { color: var(--accent); border-color: var(--accent); }
+button.tool.done { color: var(--c-ink); border-color: var(--c-ink); }
+button.tool[hidden] { display: none; }
+pre, textarea.edit { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto;
+  font: 0.86rem/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; margin: 0; color: var(--ink); }
+textarea.edit { display: block; width: 100%; resize: vertical; min-height: 4.5em; overflow: hidden; }
+textarea.edit[hidden] { display: none; }
+textarea.fallback { margin-top: 6px; border-color: var(--accent); }
+.field { background: var(--accent-bg); color: var(--ink); border-bottom: 1.5px dashed var(--accent); border-radius: 3px;
+  padding: 0 4px; outline: none; cursor: text; }
+.field:empty::before { content: attr(data-hint); color: var(--soft); font-style: italic; }
+.field:focus { box-shadow: 0 0 0 2px var(--accent); }
+.field.missing { box-shadow: 0 0 0 2px var(--warn); }
+a:focus-visible, button.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea.edit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tw { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--code-bg); font-weight: 650; }
+tr:last-child td { border-bottom: none; }
+.box { border-left: 4px solid var(--accent); background: var(--accent-bg); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 0 0 18px; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.box strong.h { display: block; margin-bottom: 4px; }
+.phase { display: flex; align-items: baseline; gap: 12px; }
+.ph { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 9px; border-radius: 10px; white-space: nowrap; }
+.ph.a { background: var(--a-bg); color: var(--a-ink); }
+.ph.b { background: var(--b-bg); color: var(--b-ink); }
+.ph.c { background: var(--c-bg); color: var(--c-ink); }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px 4px; margin: 0 0 16px; }
+.step.a { border-left: 4px solid var(--a-ink); }
+.step.b { border-left: 4px solid var(--b-ink); }
+.step.c { border-left: 4px solid var(--c-ink); }
+.num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--bg);
+  font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.when { font-size: 0.92rem; color: var(--soft); }
+.note { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px;
+  background: var(--s-bg); color: var(--s-ink); vertical-align: 1px; }
+.ref { border: 2px dashed var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 14px 18px 4px; margin: 0 0 16px; }
+.ref h3 { color: var(--accent); }
+footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line); font-size: 0.88rem; color: var(--soft); }
+@media (max-width: 600px) { body { font-size: 16px; } nav ol { columns: 1; } h1 { font-size: 1.6rem; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+<h1>Finding your unknowns</h1>
+<p>A prompt guide for Claude Fable, in the order the steps come up in a session.</p>
+<p class="src">Source: <a href="https://claude.com/resources/articles/a-field-guide-to-claude-fable-finding-your-unknowns" rel="noreferrer noopener">A field guide to Claude Fable 5: Finding your unknowns</a>, by Thariq Shihipar (Anthropic, July 6, 2026). The prompt templates are rewrites of the article's examples, not exact quotes. Notes marked <span class="note">opinion</span> are not from the article.</p>
+</header>
+
+<nav aria-label="Contents">
+<strong>Contents</strong>
+<ol>
+<li><a href="#core">The core idea</a></li>
+<li><a href="#phase-a">Phase A: Before you build</a></li>
+<li><a href="#step-1">Step 1: Context block</a></li>
+<li><a href="#step-2">Step 2: Blind spot pass</a></li>
+<li><a href="#step-3">Step 3: Brainstorms and prototypes</a></li>
+<li><a href="#references">References (use whenever)</a></li>
+<li><a href="#step-4">Step 4: Interview</a></li>
+<li><a href="#step-5">Step 5: Implementation plan</a></li>
+<li><a href="#phase-b">Phase B: While you build</a></li>
+<li><a href="#step-6">Step 6: New session with notes</a></li>
+<li><a href="#phase-c">Phase C: After you build</a></li>
+<li><a href="#step-7">Step 7: Quiz, then merge</a></li>
+<li><a href="#step-8">Step 8: Pitch or explainer</a></li>
+<li><a href="#wrong">When things go wrong</a></li>
+</ol>
+</nav>
+
+<h2 id="core">The core idea</h2>
+<ul>
+<li>Your prompt, skills and context are the <strong>map</strong>. The real codebase and its limits are the <strong>territory</strong>.</li>
+<li>The gap between the two holds the <strong>unknowns</strong>. When Claude finds an unknown, it guesses what you want. A bigger task has more unknowns.</li>
+<li>The article says that with Fable, the quality of the work depends mostly on how well you clarify its unknowns.</li>
+</ul>
+
+<div class="tw">
+<table>
+<thead><tr><th>Type</th><th>Meaning</th><th>Steps that help <span class="note">opinion</span></th></tr></thead>
+<tbody>
+<tr><td><strong>Known knowns</strong></td><td>What you put in your prompt</td><td><a href="#step-1">Step 1</a>, <a href="#step-5">Step 5</a></td></tr>
+<tr><td><strong>Known unknowns</strong></td><td>What you know you have not decided yet</td><td><a href="#step-4">Step 4</a></td></tr>
+<tr><td><strong>Unknown knowns</strong></td><td>What is so obvious that you never write it down, but you know it when you see it</td><td><a href="#step-3">Step 3</a>, <a href="#references">references</a></td></tr>
+<tr><td><strong>Unknown unknowns</strong></td><td>What you have not thought of at all</td><td><a href="#step-2">Step 2</a></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box">
+<strong class="h">Get the level of detail right</strong>
+<ul>
+<li><strong>Too specific:</strong> Claude follows your orders even when it should change direction.</li>
+<li><strong>Too vague:</strong> Claude falls back on general best practice, which may not fit your task.</li>
+<li><strong>The fix:</strong> tell Claude where you start from, and let it act as a thought partner.</li>
+</ul>
+</div>
+
+<h2 id="phase-a" class="phase"><span class="ph a">Phase A</span> Before you build</h2>
+
+<section class="step a" id="step-1">
+<h3><span class="num">1</span> Context block</h3>
+<p class="when">Start every task with this.</p>
+<div class="tpl"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
+Where I am in my thinking: <span class="field" data-hint="what I have decided / what I have not decided" role="textbox" aria-label="what I have decided / what I have not decided" tabindex="0"></span>.
+What I don't know: <span class="field" data-hint="areas I am new to" role="textbox" aria-label="areas I am new to" tabindex="0"></span>.
+Act as a thought partner. If my plan looks wrong once you see the code, tell me.</pre></div>
+</section>
+
+<section class="step a" id="step-2">
+<h3><span class="num">2</span> Blind spot pass</h3>
+<p class="when">The article calls this the way to start work. It finds your unknown unknowns.</p>
+<div class="tpl"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
+Do a blind spot pass: find the unknown unknowns that matter for this task,
+teach me what I need to know, and help me write a better prompt for it.</pre></div>
+<p>This also works outside code, for example: "I don't know what color grading is, but I need to grade this video. Teach me."</p>
+</section>
+
+<section class="step a" id="step-3">
+<h3><span class="num">3</span> Brainstorms and prototypes</h3>
+<p class="when">The author starts almost every session with this. Do it early, because changes you find during the build cost more.</p>
+<div class="tpl"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>. Search the codebase and brainstorm 10
+places where we could act, ordered from cheapest to most ambitious.</pre></div>
+<div class="tpl"><pre>I want <span class="field" data-hint="thing" role="textbox" aria-label="thing" tabindex="0"></span>, but I don't know what good looks like or what is possible.
+Make one HTML page that shows 4 very different design directions, with fake data.</pre></div>
+</section>
+
+<section class="ref" id="references">
+<h3>References: use whenever you need them</h3>
+<p class="when">The article gives references no set place in the order. Use one when you can't describe what you want in detail. Source code is the best reference, even in another language. If you already have one, put it in Step 1.</p>
+<div class="tpl"><pre><span class="field" data-hint="path/to/folder" role="textbox" aria-label="path/to/folder" tabindex="0"></span> already does the exact <span class="field" data-hint="behavior" role="textbox" aria-label="behavior" tabindex="0"></span> I want.
+Rebuild the same behavior in <span class="field" data-hint="target module/language" role="textbox" aria-label="target module/language" tabindex="0"></span>.</pre></div>
+</section>
+
+<section class="step a" id="step-4">
+<h3><span class="num">4</span> Interview</h3>
+<p class="when">The article puts this after brainstorming, when some unknowns are still open. Give enough context that the questions are on target.</p>
+<div class="tpl"><pre>Interview me one question at a time about anything unclear in this task.
+Ask first the questions whose answers would change the architecture.</pre></div>
+</section>
+
+<section class="step a" id="step-5">
+<h3><span class="num">5</span> Implementation plan</h3>
+<p class="when">Do this when you think you are ready to build.</p>
+<div class="tpl"><pre>Write an implementation plan in HTML. Put first the decisions I am most likely
+to change: data model changes, new interfaces, and anything users see.
+Put the mechanical refactoring at the bottom. I trust you on that part.</pre></div>
+</section>
+
+<h2 id="phase-b" class="phase"><span class="ph b">Phase B</span> While you build</h2>
+
+<section class="step b" id="step-6">
+<h3><span class="num">6</span> New session, with implementation notes</h3>
+<p class="when">Open a <strong>fresh session</strong> and give it the spec, the prototype and the plan. Then it starts with clean context.</p>
+<div class="tpl"><pre>Keep an implementation-notes.md file. If an edge case makes you leave the plan,
+choose the conservative option, write it under a "Deviations" heading, and continue.</pre></div>
+</section>
+
+<h2 id="phase-c" class="phase"><span class="ph c">Phase C</span> After you build</h2>
+<p>The article gives no order for Steps 7 and 8. The quiz comes first here, so you understand the change before you pitch it. <span class="note">opinion</span></p>
+
+<section class="step c" id="step-7">
+<h3><span class="num">7</span> Quiz, then merge</h3>
+<p class="when">The article says to merge only after you pass the quiz with no mistakes.</p>
+<div class="tpl"><pre>I want to understand everything in this change. Write an HTML report with context,
+intuition and what was done. End it with a quiz on the change that I must pass.</pre></div>
+</section>
+
+<section class="step c" id="step-8">
+<h3><span class="num">8</span> Pitch or explainer</h3>
+<p class="when">Use this when other people need to agree with the change.</p>
+<div class="tpl"><pre>Put the prototype, the spec and the implementation notes into one doc that I can
+post to get buy-in. Start with the demo.</pre></div>
+</section>
+
+<h2 id="wrong">When things go wrong</h2>
+<ul>
+<li><strong>The process loops.</strong> Unknowns can come up deep in the build. When one does, go back to <a href="#step-2">Step 2</a>, <a href="#step-3">3</a> or <a href="#step-4">4</a>.</li>
+<li><strong>If a long task comes back wrong,</strong> spend more time on its unknowns, or write a plan that lets you change course. Don't just send more detailed orders.</li>
+</ul>
+
+<footer>
+<p>Made on November 28, 2026 from the article above. Check the article for the full text of its example prompts.</p>
+</footer>
+
+</main>
+<script>
+(function () {
+  var PREFIX = 'fable-guide:';
+  function load(key) { try { return JSON.parse(localStorage.getItem(PREFIX + key)); } catch (e) { return null; } }
+  function save(key, val) { try { localStorage.setItem(PREFIX + key, JSON.stringify(val)); } catch (e) {} }
+  function drop(key) { try { localStorage.removeItem(PREFIX + key); } catch (e) {} }
+
+  var plainOnly = (function () {
+    var d = document.createElement('div');
+    try { d.contentEditable = 'plaintext-only'; } catch (e) { return false; }
+    return d.contentEditable === 'plaintext-only';
+  })();
+
+  function setupField(f, onChange) {
+    f.contentEditable = plainOnly ? 'plaintext-only' : 'true';
+    f.spellcheck = false;
+    if (!plainOnly) {
+      f.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var txt = (e.clipboardData || window.clipboardData).getData('text');
+        document.execCommand('insertText', false, txt);
+      });
+    }
+    f.addEventListener('input', function () {
+      if (f.textContent === '' || f.textContent === '\n') f.textContent = '';
+      f.classList.remove('missing');
+      onChange();
+    });
+  }
+
+  function makeButton(label, cls) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'tool' + (cls ? ' ' + cls : ''); b.textContent = label;
+    return b;
+  }
+
+  var counts = {};
+  document.querySelectorAll('.tpl').forEach(function (box) {
+    var section = box.closest('section');
+    var sid = section ? section.id : 'page';
+    counts[sid] = (counts[sid] || 0) + 1;
+    var key = sid + '-' + counts[sid];
+    var pre = box.querySelector('pre');
+    var original = pre.innerHTML;
+    var area = document.createElement('textarea');
+    area.className = 'edit'; area.hidden = true; area.spellcheck = false;
+    area.setAttribute('aria-label', 'Template text');
+    box.appendChild(area);
+
+    var bar = document.createElement('div'); bar.className = 'tools';
+    var copyBtn = makeButton('Copy', 'primary');
+    var editBtn = makeButton('Edit text');
+    var resetBtn = makeButton('Reset');
+    bar.appendChild(editBtn); bar.appendChild(resetBtn); bar.appendChild(copyBtn);
+    box.insertBefore(bar, pre);
+
+    function fields() { return Array.prototype.slice.call(pre.querySelectorAll('.field')); }
+    function hints() { return fields().map(function (f) { return f.getAttribute('data-hint'); }); }
+    var allHints = hints();
+
+    function fillText() {
+      var out = '';
+      pre.childNodes.forEach(function (n) {
+        if (n.nodeType === 3) out += n.nodeValue;
+        else if (n.classList && n.classList.contains('field')) {
+          var v = n.textContent.replace(/\n+$/, '');
+          out += v ? v : '<' + n.getAttribute('data-hint') + '>';
+        } else out += n.textContent;
+      });
+      return out;
+    }
+    function inEdit() { return !area.hidden; }
+    function currentText() { return inEdit() ? area.value : fillText(); }
+    function blanksLeft(text) {
+      return allHints.filter(function (h) { return text.indexOf('<' + h + '>') !== -1; }).length;
+    }
+    function persist() {
+      if (inEdit()) save(key, { mode: 'edit', text: area.value });
+      else save(key, { mode: 'fill', values: fields().map(function (f) { return f.textContent; }) });
+    }
+    function grow() { area.style.height = 'auto'; area.style.height = area.scrollHeight + 2 + 'px'; }
+    function enterEdit(text) {
+      area.value = text; pre.hidden = true; area.hidden = false; editBtn.hidden = true;
+      grow();
+    }
+    function resetAll() {
+      pre.innerHTML = original; fields().forEach(function (f) { setupField(f, persist); });
+      area.hidden = true; area.value = ''; pre.hidden = false; editBtn.hidden = false;
+      drop(key);
+    }
+
+    fields().forEach(function (f) { setupField(f, persist); });
+    var state = load(key);
+    if (state && state.mode === 'edit' && typeof state.text === 'string') enterEdit(state.text);
+    else if (state && state.mode === 'fill' && Array.isArray(state.values)) {
+      fields().forEach(function (f, i) { if (typeof state.values[i] === 'string') f.textContent = state.values[i]; });
+    }
+
+    area.addEventListener('input', function () { grow(); persist(); });
+    editBtn.addEventListener('click', function () { enterEdit(fillText()); persist(); area.focus(); });
+    resetBtn.addEventListener('click', function () { resetAll(); });
+
+    var timer;
+    function flash(label, ok) {
+      copyBtn.textContent = label;
+      copyBtn.classList.toggle('done', ok);
+      clearTimeout(timer);
+      timer = setTimeout(function () { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('done'); }, 2200);
+    }
+    function selectFallback(text) {
+      var tmp = document.createElement('textarea');
+      tmp.className = 'edit fallback'; tmp.readOnly = true; tmp.value = text;
+      tmp.setAttribute('aria-label', 'Prompt text to copy');
+      box.appendChild(tmp);
+      tmp.style.height = tmp.scrollHeight + 2 + 'px';
+      tmp.focus(); tmp.select();
+      var done = function () { if (tmp.parentNode) tmp.parentNode.removeChild(tmp); };
+      tmp.addEventListener('copy', function () { setTimeout(done, 300); });
+      tmp.addEventListener('blur', done);
+      flash('Press Ctrl+C', false);
+    }
+    copyBtn.addEventListener('click', function () {
+      var text = currentText();
+      var left = blanksLeft(text);
+      if (!inEdit()) fields().forEach(function (f) { f.classList.toggle('missing', !f.textContent); });
+      var label = left ? 'Copied, ' + left + (left === 1 ? ' blank' : ' blanks') + ' left' : 'Copied';
+      try {
+        navigator.clipboard.writeText(text).then(function () { flash(label, !left); }, function () { selectFallback(text); });
+      } catch (e) { selectFallback(text); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
