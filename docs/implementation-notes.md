@@ -58,7 +58,8 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 - **2026-12-02, before commit 4, the size line.** Decision 0001 says to revisit the design if the page becomes
   larger than 60 KB. After commit 3, the page is 51.3 KB. The owner chose this rule for commit 4: if the page
   becomes larger than 60 KB, the commit message gives the size, and the build continues. The revisit line of
-  decision 0001 does not change for work after this build.
+  decision 0001 does not change for work after this build. After the build, the owner did the revisit. Decision
+  0001, section "Revisit of 2026-12-02", gives the result and the new line.
 - **2026-12-02, commit 4, two more state functions.** The plan did not name `migratePresets` and `findPreset`.
   `migratePresets` reads the stored presets as untrusted data, as `migrate` does for the working state.
   `findPreset` finds a name with no difference between upper and lower case. The page uses it to tell why a save
@@ -96,11 +97,12 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   save in an older tab removed the presets that a newer tab saved. Headless Chrome showed this: after tab B saved,
   a new tab showed only the preset of tab B. Now each tab listens for the `storage` event. When another tab
   changes the presets or the working state, the tab reads the new value and draws the page again. It does not
-  write back. Each Undo of the changed part goes away, because the Undo would put back the old value over the
-  change. An open Rename is cancelled, with the notice "Presets changed in another tab." A drag or a keyboard
-  pick-up stops. Headless Chrome showed that the `storage` event reaches a page that has a `file://` address.
-  Firefox and Safari are not verified. Two saves in the same moment, in two tabs, can still lose one save. A
-  person cannot do two saves so fast.
+  write back. Each Undo of the changed key goes away, because the Undo would put back the old value over the
+  change. The working state is one key, so a change to it removes the Undo of the guide and the Undo of the
+  composer, also when only one part changed. An open Rename is cancelled, with the notice "Presets changed in
+  another tab." A drag or a keyboard pick-up stops. Headless Chrome showed that the `storage` event reaches a page
+  that has a `file://` address. Firefox and Safari are not verified. Two saves in the same moment, in two tabs, can
+  still lose one save. A person cannot do two saves so fast.
 - **2026-12-02, after the build, an open line edit and two tabs.** A check in headless Chrome showed a gap. If
   another tab changes the working state while the owner edits a composer line, the edit goes away. Before this
   fix, the text was lost with no notice, and the focus went to the page body. Now the composer shows the notice

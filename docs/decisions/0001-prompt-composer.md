@@ -71,6 +71,17 @@ The plan, section "Proposed changes", parts 1 and 2, gives the full shapes. The 
 - Import gives a name that exists the new name "Name (imported)".
 
 ## Revisit if
-- The page becomes larger than 60 KB.
+- The script of the page becomes larger than 80 KB. On 2026-12-02, the script is 46.4 KB (46,443 bytes).
 - The touch drag fails on a real phone.
 - The owner uses the composer less than one time each week.
+
+## Revisit of 2026-12-02
+The first size line said to look again at the design if the page became larger than 60 KB. After the build, the
+page was 66.9 KB (66,876 bytes). The script was 46.1 KB of that size, the style was 10.6 KB, and the text was
+10.2 KB. With gzip, the page was 18.6 KB. Before the composer, the page was 21.5 KB.
+
+The owner kept the design: one HTML file with the script in it. The page loads fast at this size. One file opens
+from a disk or from the site with no other file. The unit tests load only the block between `state:begin` and
+`state:end`, so a separate script file gives them nothing. The owner replaced the 60 KB line with a line on the
+size of the script, because the size of the script shows the code that a person edits by hand. The limit of 80 KB
+is a judgment, not a measurement. A new feature of the size of the composer crosses it.
