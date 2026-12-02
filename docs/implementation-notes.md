@@ -55,3 +55,7 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   the remove button does that work, with an Undo.
 - **2026-12-02, commit 3, the drawer.** On a narrow screen, the drawer opens when a drag starts, and it stays open
   after the drop. The + button does not open the drawer. The bar shows the new line count.
+- **2026-12-02, before commit 4, the size line.** Decision 0001 says to revisit the design if the page becomes
+  larger than 60 KB. After commit 3, the page is 51.3 KB. The owner chose this rule for commit 4: if the page
+  becomes larger than 60 KB, the commit message gives the size, and the build continues. The revisit line of
+  decision 0001 does not change for work after this build.
