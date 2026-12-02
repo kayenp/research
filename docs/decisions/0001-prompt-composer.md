@@ -1,6 +1,7 @@
 # 0001: Prompt composer for the Fable guide
 
-**Status:** accepted (2026-12-02). The build is in progress: `docs/implementation-notes.md` gives its state.
+**Status:** accepted (2026-12-02). The four build commits are done. `docs/implementation-notes.md` gives the
+deviations from the plan.
 **Page:** `fable-unknowns-prompt-guide.html`.
 **Plan:** `~/claude-proposals/scratchpad/plan-prompt-composer.md` (source) and `.html` (page). The plan is not a record.
 This file is the record.

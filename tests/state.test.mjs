@@ -260,3 +260,129 @@ test('migrate keeps at most MAX_LINES composer lines', () => {
   const m = S.migrate({ v: 1, guide: {}, composer: Array(S.MAX_LINES + 5).fill(line) }, templates());
   assert.equal(m.composer.length, S.MAX_LINES);
 });
+
+// Commit 4: presets.
+const NOW = '2026-12-02T10:00:00.000Z';
+const L1 = { src: 'a:1', pieces: [{ t: 'I need ' }, { f: 'task', v: 'x' }, { t: '.' }] };
+const L2 = { src: 'b:0', pieces: [{ t: 'One.' }] };
+const store0 = () => S.migratePresets(null);
+const storeAB = () => S.savePreset(S.savePreset(store0(), 'Alpha', [L1, L2], NOW), 'Beta', [L2], NOW);
+const names = (st) => st.presets.map((p) => p.name);
+const fileOf = (presets, extra = {}) => JSON.stringify({ format: 'fable-guide-presets', version: 1, exported: NOW, presets, ...extra });
+
+test('savePreset adds a preset with a trimmed name, the lines and the time, and does not change the old store', () => {
+  const s0 = store0();
+  eq(s0, { v: 1, presets: [] });
+  const s1 = S.savePreset(s0, '  Session start ', [L1], NOW);
+  eq(s1, { v: 1, presets: [{ name: 'Session start', saved: NOW, lines: [L1] }] });
+  eq(s0.presets, []);
+});
+
+test('savePreset gives the same store for a bad name, no lines, a name that exists, or a full store', () => {
+  const s0 = storeAB();
+  for (const name of ['', '   ', 5, 'x'.repeat(S.MAX_NAME + 1), 'alpha', ' BETA ']) {
+    assert.equal(S.savePreset(s0, name, [L1], NOW), s0, String(name).slice(0, 9));
+  }
+  assert.equal(S.savePreset(s0, 'Gamma', [], NOW), s0);
+  assert.equal(S.savePreset(s0, 'Gamma', 'x', NOW), s0);
+  let full = store0();
+  for (let i = 0; i < S.MAX_PRESETS; i++) full = S.savePreset(full, 'P' + i, [L2], NOW);
+  assert.equal(full.presets.length, S.MAX_PRESETS);
+  assert.equal(S.savePreset(full, 'One more', [L2], NOW), full);
+});
+
+test('findPreset finds a name with no difference between upper and lower case', () => {
+  const s = storeAB();
+  assert.equal(S.findPreset(s, 'beta'), 1);
+  assert.equal(S.findPreset(s, ' ALPHA '), 0);
+  assert.equal(S.findPreset(s, 'Gamma'), -1);
+});
+
+test('loadPreset replaces the composer with copies of the preset lines and keeps the guide', () => {
+  const tp = templates();
+  const st = storeAB();
+  const s0 = withComposer(tp);
+  const s1 = S.loadPreset(s0, st, 0);
+  eq(s1.composer, [L1, L2]);
+  eq(s1.guide, plain(s0.guide));
+  assert.notEqual(s1.composer[0], st.presets[0].lines[0], 'a copy, not the same object');
+  eq(s0.composer.map((c) => c.src), ['a:1', 'b:0']);
+  assert.equal(S.loadPreset(s0, st, 2), s0);
+  assert.equal(S.loadPreset(s0, st, -1), s0);
+});
+
+test('renamePreset renames one preset, and allows a new case of its own name', () => {
+  const s0 = storeAB();
+  eq(names(S.renamePreset(s0, 1, ' Gamma ')), ['Alpha', 'Gamma']);
+  eq(names(S.renamePreset(s0, 1, 'BETA')), ['Alpha', 'BETA']);
+  eq(names(s0), ['Alpha', 'Beta']);
+});
+
+test('renamePreset gives the same store for a bad name, the name of another preset, or a bad position', () => {
+  const s0 = storeAB();
+  for (const name of ['', '  ', 5, 'x'.repeat(S.MAX_NAME + 1), 'alpha']) assert.equal(S.renamePreset(s0, 1, name), s0, String(name).slice(0, 9));
+  assert.equal(S.renamePreset(s0, 2, 'Gamma'), s0);
+});
+
+test('deletePreset removes one preset', () => {
+  const s0 = storeAB();
+  eq(names(S.deletePreset(s0, 0)), ['Beta']);
+  eq(names(s0), ['Alpha', 'Beta']);
+  assert.equal(S.deletePreset(s0, 2), s0);
+});
+
+test('exportPresets gives the export format, and importPresets reads it back into an empty store', () => {
+  const st = storeAB();
+  const file = S.exportPresets(st, NOW);
+  eq(file, { format: 'fable-guide-presets', version: 1, exported: NOW, presets: plain(st.presets) });
+  const r = S.importPresets(store0(), JSON.stringify(file));
+  eq(r.store, plain(st));
+  eq([r.added, r.skipped, r.error], [2, 0, null]);
+});
+
+test('importPresets refuses a large file, bad JSON, a wrong format or an unknown version, and keeps the store', () => {
+  const st = storeAB();
+  const big = fileOf([{ name: 'X', saved: NOW, lines: [{ src: 'b:0', pieces: [{ t: 'y'.repeat(S.MAX_FILE) }] }] }]);
+  const cases = [[big, 'size'], ['{', 'json'], ['null', 'format'], ['[]', 'format'], [fileOf([], { format: 'other' }), 'format'],
+    [fileOf([], { version: 2 }), 'version'], [fileOf('x'), 'format']];
+  for (const [text, error] of cases) {
+    const r = S.importPresets(st, text);
+    assert.equal(r.store, st, error);
+    eq([r.added, r.skipped, r.error], [0, 0, error], text.slice(0, 40));
+  }
+});
+
+test('importPresets skips each malformed preset, counts it, and drops unknown keys', () => {
+  const good = { name: 'Good', saved: NOW, lines: [L1], extra: '<b>x</b>' };
+  const bad = [null, 'x', { name: '', lines: [L1] }, { name: 'x'.repeat(S.MAX_NAME + 1), lines: [L1] }, { name: 'N', lines: [] },
+    { name: 'N', lines: [L1, { src: 'a', pieces: [{ t: 5 }] }] }, { name: 'N', lines: Array(S.MAX_LINES + 1).fill(L2) }, { lines: [L1] }];
+  const r = S.importPresets(store0(), fileOf([good, ...bad, { name: 'No time', lines: [L2] }]));
+  eq(r.store.presets, [{ name: 'Good', saved: NOW, lines: [L1] }, { name: 'No time', saved: '', lines: [L2] }]);
+  eq([r.added, r.skipped, r.error], [2, bad.length, null]);
+});
+
+test('importPresets gives a name that exists the name "Name (imported)", then "Name (imported 2)"', () => {
+  const p = (name) => ({ name, saved: NOW, lines: [L2] });
+  const r = S.importPresets(storeAB(), fileOf([p('alpha'), p('Alpha'), p('Gamma'), p('GAMMA')]));
+  eq(names(r.store), ['Alpha', 'Beta', 'alpha (imported)', 'Alpha (imported 2)', 'Gamma', 'GAMMA (imported)']);
+  const long = 'x'.repeat(S.MAX_NAME);
+  const r2 = S.importPresets(S.savePreset(store0(), long, [L2], NOW), fileOf([p(long)]));
+  assert.equal(r2.store.presets[1].name, 'x'.repeat(S.MAX_NAME - 11) + ' (imported)');
+});
+
+test('importPresets keeps at most MAX_PRESETS presets and counts the rest as skipped', () => {
+  let st = store0();
+  for (let i = 0; i < S.MAX_PRESETS - 1; i++) st = S.savePreset(st, 'P' + i, [L2], NOW);
+  const r = S.importPresets(st, fileOf([1, 2, 3].map((n) => ({ name: 'New ' + n, saved: NOW, lines: [L2] }))));
+  assert.equal(r.store.presets.length, S.MAX_PRESETS);
+  eq([r.added, r.skipped], [1, 2]);
+});
+
+test('migratePresets reads a stored value as untrusted, and skips malformed presets and repeated names', () => {
+  for (const saved of [null, 'x', [], { v: 2, presets: [] }, { v: 1, presets: 'x' }]) eq(S.migratePresets(saved), { v: 1, presets: [] }, JSON.stringify(saved));
+  const good = { name: 'A', saved: NOW, lines: [L1] };
+  const m = S.migratePresets({ v: 1, presets: [good, { name: 'a', saved: NOW, lines: [L2] }, { name: 'B', lines: [] }, null] });
+  eq(m.presets, [good]);
+  const many = Array.from({ length: S.MAX_PRESETS + 3 }, (_, i) => ({ name: 'P' + i, saved: NOW, lines: [L2] }));
+  assert.equal(S.migratePresets({ v: 1, presets: many }).presets.length, S.MAX_PRESETS);
+});

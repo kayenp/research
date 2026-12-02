@@ -114,6 +114,17 @@ h2.comp-head { font-size: 1.1rem; margin: 0 0 10px; padding: 0; border: 0; }
 .comp-lines .acts { opacity: 1; }
 .src-tag { font: 0.72rem system-ui, sans-serif; color: var(--soft); }
 .comp-lines textarea.edit { flex: 1; min-height: 0; padding: 4px 6px; font-size: inherit; overflow: hidden; }
+.presets { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+h3.preset-head { font-size: 0.95rem; margin: 0 0 8px; }
+.preset-save { display: flex; gap: 6px; margin: 0 0 8px; }
+.presets input { flex: 1; min-width: 0; font: 0.88rem system-ui, sans-serif; padding: 3px 8px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.presets input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.preset-list { list-style: none; padding: 0; margin: 0 0 8px; }
+.preset-list:empty::before { content: "No presets yet."; color: var(--soft); font-style: italic; }
+.preset-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.preset-name { flex: 1 0 100%; min-width: 0; overflow-wrap: anywhere; }
+.preset-count { margin-right: auto; color: var(--soft); font-size: 0.75rem; white-space: nowrap; }
 .composer .tools { align-items: center; }
 .composer .notice { margin-right: auto; }
 @media (min-width: 1200px) {
@@ -488,11 +499,109 @@ var FableState = (function () {
     return out;
   }
 
+  // Presets: a store {v, presets: [{name, saved, lines}]} with its own storage key (decision 0001, choice 8).
+  // Names are unique, with no difference between upper and lower case.
+  var MAX_NAME = 100, MAX_PRESETS = 200, MAX_FILE = 1048576, FORMAT = 'fable-guide-presets';
+  function withPresets(presets) { return { v: VERSION, presets: presets }; }
+  function cleanName(name) {
+    if (typeof name !== 'string') return '';
+    name = name.trim();
+    return name.length <= MAX_NAME ? name : '';
+  }
+  // Gives the position of the preset with this name, or -1. skip is a position to ignore.
+  function findPreset(store, name, skip) {
+    var key = String(name).trim().toLowerCase();
+    for (var i = 0; i < store.presets.length; i++) if (i !== skip && store.presets[i].name.toLowerCase() === key) return i;
+    return -1;
+  }
+
+  function savePreset(store, name, lines, now) {
+    name = cleanName(name);
+    if (!name || !Array.isArray(lines) || !lines.length || findPreset(store, name) >= 0 || store.presets.length >= MAX_PRESETS) return store;
+    return withPresets(store.presets.concat([{ name: name, saved: String(now), lines: lines.slice() }]));
+  }
+
+  // The composer gets copies of the lines, so that each composer line is a separate object.
+  function loadPreset(state, store, i) {
+    if (!isIndex(i, store.presets.length)) return state;
+    return withComposer(state, cleanLines(store.presets[i].lines));
+  }
+
+  function renamePreset(store, i, name) {
+    name = cleanName(name);
+    if (!isIndex(i, store.presets.length) || !name || findPreset(store, name, i) >= 0) return store;
+    var presets = store.presets.slice(), p = presets[i];
+    presets[i] = { name: name, saved: p.saved, lines: p.lines };
+    return withPresets(presets);
+  }
+
+  function deletePreset(store, i) {
+    if (!isIndex(i, store.presets.length)) return store;
+    var presets = store.presets.slice();
+    presets.splice(i, 1);
+    return withPresets(presets);
+  }
+
+  function exportPresets(store, now) {
+    return { format: FORMAT, version: VERSION, exported: String(now), presets: store.presets };
+  }
+
+  // Gives a clean copy of an untrusted preset, or null. One bad line makes the full preset bad.
+  function cleanPreset(x) {
+    if (!isObj(x) || !Array.isArray(x.lines) || !x.lines.length || x.lines.length > MAX_LINES) return null;
+    var name = cleanName(x.name), lines = cleanLines(x.lines);
+    if (!name || lines.length !== x.lines.length) return null;
+    var saved = typeof x.saved === 'string' && x.saved.length <= 40 ? x.saved : '';
+    return { name: name, saved: saved, lines: lines };
+  }
+
+  // Gives a free name: "Name", else "Name (imported)", else "Name (imported 2)", and so on.
+  function freeName(store, name) {
+    for (var n = 1; findPreset(store, name) >= 0; n++) {
+      var suffix = n === 1 ? ' (imported)' : ' (imported ' + n + ')';
+      name = name.slice(0, MAX_NAME - suffix.length).replace(/ (\(imported( \d+)?\))+$/, '') + suffix;
+    }
+    return name;
+  }
+
+  // text is the untrusted text of a file. Gives {store, added, skipped, error}.
+  // error is null, 'size', 'json', 'format' or 'version'. With an error, store is the old store.
+  function importPresets(store, text) {
+    function fail(error) { return { store: store, added: 0, skipped: 0, error: error }; }
+    if (typeof text !== 'string' || text.length > MAX_FILE) return fail('size');
+    var data;
+    try { data = JSON.parse(text); } catch (e) { return fail('json'); }
+    if (!isObj(data) || data.format !== FORMAT || !Array.isArray(data.presets)) return fail('format');
+    if (data.version !== VERSION) return fail('version');
+    var out = store, added = 0, skipped = 0;
+    data.presets.forEach(function (x) {
+      var p = cleanPreset(x);
+      if (!p || out.presets.length >= MAX_PRESETS) { skipped++; return; }
+      p.name = freeName(out, p.name);
+      out = withPresets(out.presets.concat([p]));
+      added++;
+    });
+    return { store: out, added: added, skipped: skipped, error: null };
+  }
+
+  // saved is untrusted: it comes from storage. A malformed preset or a repeated name is skipped.
+  function migratePresets(saved) {
+    var out = withPresets([]);
+    if (!isObj(saved) || saved.v !== VERSION || !Array.isArray(saved.presets)) return out;
+    saved.presets.forEach(function (x) {
+      var p = cleanPreset(x);
+      if (p && out.presets.length < MAX_PRESETS && findPreset(out, p.name) < 0) out.presets.push(p);
+    });
+    return out;
+  }
+
   return { parseTemplate: parseTemplate, initialState: initialState, guideLines: guideLines, moveLine: moveLine,
     setValue: setValue, resetGuide: resetGuide, promptText: promptText, migrate: migrate,
     MAX_LINES: MAX_LINES, MAX_CHARS: MAX_CHARS, copyToComposer: copyToComposer, moveComposerLine: moveComposerLine,
     setComposerValue: setComposerValue, editComposerLine: editComposerLine, removeComposerLine: removeComposerLine,
-    clearComposer: clearComposer };
+    clearComposer: clearComposer, MAX_NAME: MAX_NAME, MAX_PRESETS: MAX_PRESETS, MAX_FILE: MAX_FILE,
+    migratePresets: migratePresets, savePreset: savePreset, findPreset: findPreset, loadPreset: loadPreset,
+    renamePreset: renamePreset, deletePreset: deletePreset, exportPresets: exportPresets, importPresets: importPresets };
 })();
 /* state:end */
 (function () {
@@ -618,6 +727,45 @@ var FableState = (function () {
     catch (e) {
       if (!warned) { warned = true; showNotice(toolsNotice, "Changes won't be saved in this browser."); }
     }
+  }
+
+  // Presets, under the composer (decision 0001, choice 8). They have their own key, so Reset all and Clear cannot change them.
+  var PKEY = 'fable-guide:presets:v1', store;
+  try { store = St.migratePresets(JSON.parse(localStorage.getItem(PKEY))); }
+  catch (e) { store = St.migratePresets(null); }
+  var pre = { name: el('input'), saveBtn: button('Save', 'tool primary'), list: el('ul', 'preset-list'),
+    notice: el('span', 'notice'), exportBtn: button('Export', 'tool'), importBtn: button('Import', 'tool'), file: el('input') };
+  (function () {
+    var box = el('section', 'presets'), row = el('div', 'preset-save'), tools = el('div', 'tools');
+    box.setAttribute('aria-label', 'Presets');
+    pre.name.type = 'text';
+    pre.name.maxLength = St.MAX_NAME;
+    pre.name.placeholder = 'Preset name';
+    pre.name.setAttribute('aria-label', 'Preset name');
+    pre.list.setAttribute('aria-label', 'Saved presets');
+    pre.notice.setAttribute('role', 'status');
+    pre.file.type = 'file';
+    pre.file.accept = '.json,application/json';
+    pre.file.hidden = true;
+    row.appendChild(pre.name);
+    row.appendChild(pre.saveBtn);
+    [pre.notice, pre.importBtn, pre.exportBtn].forEach(function (x) { tools.appendChild(x); });
+    [el('h3', 'preset-head', 'Presets'), row, pre.list, tools, pre.file].forEach(function (x) { box.appendChild(x); });
+    comp.body.appendChild(box);
+  })();
+  // A change to the presets removes the Undo of the presets.
+  function setStore(next) {
+    if (next.presets !== store.presets) dropUndo(pre.notice);
+    store = next;
+    try { localStorage.setItem(PKEY, JSON.stringify(store)); }
+    catch (e) {
+      if (!warned) { warned = true; showNotice(toolsNotice, "Changes won't be saved in this browser."); }
+    }
+  }
+  function tell(msg, undo) { showNotice(pre.notice, msg, undo); say(msg); }
+  function focusPreset(i, sel) {
+    var li = pre.list.children[Math.min(i, pre.list.children.length - 1)];
+    (li ? li.querySelector(sel) : pre.name).focus();
   }
 
   var plainOnly = (function () {
@@ -961,6 +1109,123 @@ var FableState = (function () {
     if (state.composer.length) copyLines(comp, state.composer.map(function (c) { return c.pieces; }));
   });
 
+  // All preset names go into the page as text, never as HTML: they can come from an imported file.
+  function renderPresets() {
+    rendering = true;
+    pre.list.textContent = '';
+    store.presets.forEach(function (p, i) {
+      var li = el('li'), load = button('Load', 'tool p-load'), ren = button('Rename', 'tool p-ren'), del = button('Delete', 'tool p-del');
+      load.setAttribute('aria-label', 'Load preset ' + p.name);
+      ren.setAttribute('aria-label', 'Rename preset ' + p.name);
+      del.setAttribute('aria-label', 'Delete preset ' + p.name);
+      load.addEventListener('click', function () { loadPresetAt(i); });
+      ren.addEventListener('click', function () { startRename(i); });
+      del.addEventListener('click', function () { deletePresetAt(i); });
+      [el('span', 'preset-name', p.name), el('span', 'preset-count', plural(p.lines.length, 'line')), load, ren, del]
+        .forEach(function (x) { li.appendChild(x); });
+      pre.list.appendChild(li);
+    });
+    if (store.presets.length) pre.exportBtn.removeAttribute('aria-disabled'); else pre.exportBtn.setAttribute('aria-disabled', 'true');
+    rendering = false;
+  }
+
+  function savePresetNow() {
+    var name = pre.name.value.trim(), msg = '';
+    if (!name) msg = 'Type a name for the preset.';
+    else if (!state.composer.length) msg = 'The composer is empty.';
+    else if (St.findPreset(store, name) >= 0) msg = 'A preset named "' + name + '" exists. Choose another name.';
+    else if (store.presets.length >= St.MAX_PRESETS) msg = 'The page keeps at most ' + St.MAX_PRESETS + ' presets.';
+    if (msg) { tell(msg); pre.name.focus(); return; }
+    setStore(St.savePreset(store, name, state.composer, new Date().toISOString()));
+    pre.name.value = '';
+    renderPresets();
+    tell('Saved "' + name + '".');
+  }
+  pre.saveBtn.addEventListener('click', savePresetNow);
+  pre.name.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); savePresetNow(); } });
+
+  // Load replaces the composer, with Undo.
+  function loadPresetAt(i) {
+    var name = store.presets[i].name, before = state.composer;
+    lifted = null;
+    commit(St.loadPreset(state, store, i));
+    renderComposer();
+    say('Loaded "' + name + '", ' + plural(state.composer.length, 'line') + '.');
+    composerUndo('Loaded "' + name + '".', before, function () { focusPreset(i, '.p-load'); });
+  }
+
+  // Enter or a click outside saves the name. Escape cancels.
+  function startRename(i) {
+    var old = store.presets[i].name, span = pre.list.children[i].querySelector('.preset-name'), inp = el('input');
+    inp.type = 'text';
+    inp.value = old;
+    inp.maxLength = St.MAX_NAME;
+    inp.setAttribute('aria-label', 'New name for ' + old);
+    span.replaceWith(inp);
+    inp.focus();
+    inp.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      var name = inp.value.trim(), next = save && name !== old ? St.renamePreset(store, i, name) : store;
+      if (next !== store) setStore(next);
+      renderPresets();
+      focusPreset(i, '.p-ren');
+      if (next !== store) tell('Renamed to "' + name + '".');
+      else if (save && name && name !== old) tell('A preset named "' + name + '" exists. The name did not change.');
+    }
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener('blur', function () { if (!rendering) finish(true); });
+  }
+
+  function deletePresetAt(i) {
+    var name = store.presets[i].name, before = store;
+    setStore(St.deletePreset(store, i));
+    renderPresets();
+    focusPreset(i, '.p-del');
+    tell('Deleted "' + name + '".', function () {
+      setStore(before);
+      renderPresets();
+      say('Preset restored.');
+      focusPreset(i, '.p-del');
+    });
+  }
+
+  pre.exportBtn.addEventListener('click', function () {
+    if (!store.presets.length) { tell('No presets to export.'); return; }
+    var now = new Date().toISOString(), text = JSON.stringify(St.exportPresets(store, now), null, 2);
+    var url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = el('a');
+    a.href = url;
+    a.download = 'fable-guide-presets-' + now.slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    tell('Exported ' + plural(store.presets.length, 'preset') + '.');
+  });
+
+  // The file is untrusted. importPresets checks it, and renderPresets puts its text in only as text.
+  var IMPORT_ERRORS = { size: 'The file is larger than 1 MB.', json: 'The file is not valid JSON.',
+    format: 'The file is not a preset export of this page.', version: 'The file has a version that this page does not know.' };
+  pre.importBtn.addEventListener('click', function () { pre.file.click(); });
+  pre.file.addEventListener('change', function () {
+    var f = pre.file.files[0];
+    pre.file.value = '';
+    if (!f) return;
+    if (f.size > St.MAX_FILE) { tell(IMPORT_ERRORS.size); return; }
+    f.text().then(function (text) {
+      var r = St.importPresets(store, text);
+      if (r.error) { tell(IMPORT_ERRORS[r.error]); return; }
+      setStore(r.store);
+      renderPresets();
+      tell('Imported ' + plural(r.added, 'preset') + (r.skipped ? ', skipped ' + r.skipped : '') + '.');
+    }, function () { tell('The page could not read the file.'); });
+  });
+
   resetAllBtn.addEventListener('click', function () {
     var before = state.guide;
     lifted = null;
@@ -1008,6 +1273,7 @@ var FableState = (function () {
 
   renderAll();
   renderComposer();
+  renderPresets();
   updateBar();
 })();
 </script>

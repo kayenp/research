@@ -15,7 +15,7 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 | 1. `docs(guide): put each template sentence on its own line` | done |
 | 2. `feat(guide): reorder template lines and reset the whole guide` | done |
 | 3. `feat(guide): add the prompt composer` | done |
-| 4. `feat(guide): save, load and export composer presets` | not started |
+| 4. `feat(guide): save, load and export composer presets` | done |
 
 ## Deviations
 - **2026-12-02, records before the build.** The plan put the decision record and this file into commit 2. The
@@ -59,3 +59,24 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   larger than 60 KB. After commit 3, the page is 51.3 KB. The owner chose this rule for commit 4: if the page
   becomes larger than 60 KB, the commit message gives the size, and the build continues. The revisit line of
   decision 0001 does not change for work after this build.
+- **2026-12-02, commit 4, two more state functions.** The plan did not name `migratePresets` and `findPreset`.
+  `migratePresets` reads the stored presets as untrusted data, as `migrate` does for the working state.
+  `findPreset` finds a name with no difference between upper and lower case. The page uses it to tell why a save
+  failed.
+- **2026-12-02, commit 4, a save with a name that exists.** The plan says that names are unique. It does not say
+  what Save does if the name exists. The page refuses the save and tells the owner. It does not replace the old
+  preset.
+- **2026-12-02, commit 4, the length of a name.** The plan gave no limit. A name has a maximum of 100 characters
+  after the trim. On import, the page cuts the base name, so that " (imported)" fits in the limit.
+- **2026-12-02, commit 4, a repeated imported name.** The plan gives "Name (imported)". If that name also exists,
+  the page uses "Name (imported 2)", then "Name (imported 3)", and so on. Thus a second import of one file adds a
+  second copy of each preset, and replaces nothing.
+- **2026-12-02, commit 4, a preset with a bad line.** The plan says that import skips each malformed preset. If
+  one line of a preset is malformed, the page skips the full preset and counts it. A preset with more than 200
+  lines is also skipped. The page does not import a part of a preset, because the owner cannot see that a part
+  is missing.
+- **2026-12-02, commit 4, the limit of 200 presets.** The limit applies to all presets in the browser, not to each
+  file. Import counts each preset after the limit as skipped.
+- **2026-12-02, commit 4, Rename.** The plan did not say how Rename works. The name changes to a text box in the
+  list, as the edit of a composer line does. Enter or a click outside saves the name. Escape cancels it. The page
+  uses no browser dialog, because a dialog blocks the page.
