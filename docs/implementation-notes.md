@@ -13,7 +13,7 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 | Commit of the plan | State |
 |---|---|
 | 1. `docs(guide): put each template sentence on its own line` | done |
-| 2. `feat(guide): reorder template lines and reset the whole guide` | not started |
+| 2. `feat(guide): reorder template lines and reset the whole guide` | done |
 | 3. `feat(guide): add the prompt composer` | not started |
 | 4. `feat(guide): save, load and export composer presets` | not started |
 
@@ -29,3 +29,11 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   with `.`, `?` or `!`. That check accepts a line with two sentences. Thus `tools/check` also fails a line that has
   `.`, `?` or `!`, then a space, then a capital letter. A sentence with an abbreviation such as "e.g. Foo" will
   also fail. No template has such a sentence now.
+- **2026-12-02, commit 2, one more state function.** The plan did not name `guideLines`. This function gives the
+  lines of one block in the current order, with the values in the fields. The Copy button and the render code use
+  it. Commit 3 will use it to copy a line into the composer.
+- **2026-12-02, commit 2, the blank count.** `promptText` gives the text and the number of blank fields. Before
+  this change, the Copy label counted the different hints that stayed blank. Now two blank fields with the same
+  hint count as two blanks.
+- **2026-12-02, commit 2, the template check.** The new script has comments that contain the text `<pre>`. Thus
+  `tools/check` now reads only a `<pre>` that opens in a `class="tpl"` block.

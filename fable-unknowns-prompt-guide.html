@@ -46,11 +46,9 @@ button.tool { font: 600 0.75rem system-ui, sans-serif; color: var(--soft); backg
 button.tool:hover { color: var(--ink); border-color: var(--soft); }
 button.tool.primary { color: var(--accent); border-color: var(--accent); }
 button.tool.done { color: var(--c-ink); border-color: var(--c-ink); }
-button.tool[hidden] { display: none; }
 pre, textarea.edit { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto;
   font: 0.86rem/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; margin: 0; color: var(--ink); }
 textarea.edit { display: block; width: 100%; resize: vertical; min-height: 4.5em; overflow: hidden; }
-textarea.edit[hidden] { display: none; }
 textarea.fallback { margin-top: 6px; border-color: var(--accent); }
 .field { background: var(--accent-bg); color: var(--ink); border-bottom: 1.5px dashed var(--accent); border-radius: 3px;
   padding: 0 4px; outline: none; cursor: text; }
@@ -83,6 +81,33 @@ tr:last-child td { border-bottom: none; }
   background: var(--s-bg); color: var(--s-ink); vertical-align: 1px; }
 .ref { border: 2px dashed var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 14px 18px 4px; margin: 0 0 16px; }
 .ref h3 { color: var(--accent); }
+.lines { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px;
+  font: 0.86rem/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); }
+.row { display: flex; align-items: flex-start; gap: 6px; border-radius: 6px; padding: 2px; }
+.row:hover, .row:focus-within { background: var(--panel); }
+.row .text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.handle { flex: none; touch-action: none; cursor: grab; border: 0; background: none; color: var(--soft);
+  font: inherit; line-height: 1; min-width: 24px; min-height: 24px; padding: 0; border-radius: 4px; }
+.handle:hover { color: var(--ink); }
+.acts { flex: none; display: flex; gap: 3px; opacity: 0; }
+.row:hover .acts, .row:focus-within .acts { opacity: 1; }
+@media (hover: none) { .acts { opacity: 1; } }
+.act { width: 26px; height: 22px; padding: 0; cursor: pointer; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--panel); color: var(--soft); font: 600 0.8rem system-ui, sans-serif; }
+.act:hover { color: var(--ink); border-color: var(--soft); }
+.act[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.handle:focus-visible, .act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row.lifted { background: var(--accent-bg); box-shadow: 0 0 0 2px var(--accent); }
+.row.dragged { opacity: 0.4; }
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+body.dragging.no-drop, body.dragging.no-drop * { cursor: no-drop !important; }
+.drag-label { position: fixed; z-index: 20; pointer-events: none; padding: 2px 9px; border-radius: 10px;
+  background: var(--accent); color: var(--bg); font: 700 0.72rem system-ui, sans-serif; }
+.drop-line { position: fixed; z-index: 19; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.drop-line[hidden] { display: none; }
+.guide-tools { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; }
+.notice { font-size: 0.88rem; color: var(--soft); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line); font-size: 0.88rem; color: var(--soft); }
 @media (max-width: 600px) { body { font-size: 16px; } nav ol { columns: 1; } h1 { font-size: 1.6rem; } }
 </style>
@@ -150,16 +175,16 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--line);
 <section class="step a" id="brainstorm">
 <h3><span class="num">1</span> Brainstorms and prototypes</h3>
 <p class="when">The author starts almost every coding session with this. Do it early, because changes you find during the build cost more.</p>
-<div class="tpl"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>.
+<div class="tpl" data-tpl="brainstorm-1"><pre>Here is my rough problem: <span class="field" data-hint="problem" role="textbox" aria-label="problem" tabindex="0"></span>.
 Search the codebase and brainstorm 10 places where we could act, ordered from cheapest to most ambitious.</pre></div>
-<div class="tpl"><pre>I want <span class="field" data-hint="thing" role="textbox" aria-label="thing" tabindex="0"></span>, but I don't know what good looks like or what is possible.
+<div class="tpl" data-tpl="brainstorm-2"><pre>I want <span class="field" data-hint="thing" role="textbox" aria-label="thing" tabindex="0"></span>, but I don't know what good looks like or what is possible.
 Make one HTML page that shows 4 very different design directions, with fake data.</pre></div>
 </section>
 
 <section class="step a" id="blind-spot">
 <h3><span class="num">2</span> Blind spot pass</h3>
 <p class="when">The article says that when you start work, finding your blind spots is one of the most useful things you can do. It finds your unknown unknowns.</p>
-<div class="tpl"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
+<div class="tpl" data-tpl="blind-spot-1"><pre>I need to <span class="field" data-hint="task" role="textbox" aria-label="task" tabindex="0"></span>, but I know nothing about <span class="field" data-hint="area" role="textbox" aria-label="area" tabindex="0"></span> in this codebase.
 Do a blind spot pass: find the unknown unknowns that matter for this task, teach me what I need to know, and help me write a better prompt for it.</pre></div>
 <p>This also works outside code, for example: "I don't know what color grading is, but I need to grade this video. Teach me."</p>
 </section>
@@ -167,7 +192,7 @@ Do a blind spot pass: find the unknown unknowns that matter for this task, teach
 <section class="step a" id="context">
 <h3><span class="num">3</span> Context block</h3>
 <p class="when">Put this at the top of your first prompt. The article calls context about your starting point the most important part of the process.</p>
-<div class="tpl"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
+<div class="tpl" data-tpl="context-1"><pre>Context about me: <span class="field" data-hint="your role" role="textbox" aria-label="your role" tabindex="0"></span> and <span class="field" data-hint="your experience with this problem and this codebase" role="textbox" aria-label="your experience with this problem and this codebase" tabindex="0"></span>.
 Where I am in my thinking: <span class="field" data-hint="what I have decided / what I have not decided" role="textbox" aria-label="what I have decided / what I have not decided" tabindex="0"></span>.
 What I don't know: <span class="field" data-hint="areas I am new to" role="textbox" aria-label="areas I am new to" tabindex="0"></span>.
 Act as a thought partner.
@@ -177,21 +202,21 @@ If my plan looks wrong once you see the code, tell me.</pre></div>
 <section class="ref" id="references">
 <h3>References: use whenever you need them</h3>
 <p class="when">The article gives references no set place in the order. Use one when you can't describe what you want in detail. Source code is the best reference, even in another language. If you already have one, put it in your context block (Step 3).</p>
-<div class="tpl"><pre><span class="field" data-hint="path/to/folder" role="textbox" aria-label="path/to/folder" tabindex="0"></span> already does the exact <span class="field" data-hint="behavior" role="textbox" aria-label="behavior" tabindex="0"></span> I want.
+<div class="tpl" data-tpl="references-1"><pre><span class="field" data-hint="path/to/folder" role="textbox" aria-label="path/to/folder" tabindex="0"></span> already does the exact <span class="field" data-hint="behavior" role="textbox" aria-label="behavior" tabindex="0"></span> I want.
 Rebuild the same behavior in <span class="field" data-hint="target module/language" role="textbox" aria-label="target module/language" tabindex="0"></span>.</pre></div>
 </section>
 
 <section class="step a" id="interview">
 <h3><span class="num">4</span> Interview</h3>
 <p class="when">The article puts this after brainstorming, when some unknowns are still open. Give enough context that the questions are on target.</p>
-<div class="tpl"><pre>Interview me one question at a time about anything unclear in this task.
+<div class="tpl" data-tpl="interview-1"><pre>Interview me one question at a time about anything unclear in this task.
 Ask first the questions whose answers would change the architecture.</pre></div>
 </section>
 
 <section class="step a" id="plan">
 <h3><span class="num">5</span> Implementation plan</h3>
 <p class="when">Do this when you think you are ready to build.</p>
-<div class="tpl"><pre>Write an implementation plan in HTML.
+<div class="tpl" data-tpl="plan-1"><pre>Write an implementation plan in HTML.
 Put first the decisions I am most likely to change: data model changes, new interfaces, and anything users see.
 Put the mechanical refactoring at the bottom.
 I trust you on that part.</pre></div>
@@ -202,7 +227,7 @@ I trust you on that part.</pre></div>
 <section class="step b" id="notes">
 <h3><span class="num">6</span> New session, with implementation notes</h3>
 <p class="when">Open a <strong>fresh session</strong> and give it the spec, the prototype and the plan. Then it starts with clean context.</p>
-<div class="tpl"><pre>Keep an implementation-notes.md file.
+<div class="tpl" data-tpl="notes-1"><pre>Keep an implementation-notes.md file.
 If an edge case makes you leave the plan, choose the conservative option, write it under a "Deviations" heading, and continue.</pre></div>
 </section>
 
@@ -212,7 +237,7 @@ If an edge case makes you leave the plan, choose the conservative option, write 
 <section class="step c" id="quiz">
 <h3><span class="num">7</span> Quiz, then merge</h3>
 <p class="when">The article says to merge only after you pass the quiz with no mistakes.</p>
-<div class="tpl"><pre>I want to understand everything in this change.
+<div class="tpl" data-tpl="quiz-1"><pre>I want to understand everything in this change.
 Write an HTML report with context, intuition and what was done.
 End it with a quiz on the change that I must pass.</pre></div>
 </section>
@@ -220,7 +245,7 @@ End it with a quiz on the change that I must pass.</pre></div>
 <section class="step c" id="pitch">
 <h3><span class="num">8</span> Pitch or explainer</h3>
 <p class="when">Use this when other people need to agree with the change.</p>
-<div class="tpl"><pre>Put the prototype, the spec and the implementation notes into one doc that I can post to get buy-in.
+<div class="tpl" data-tpl="pitch-1"><pre>Put the prototype, the spec and the implementation notes into one doc that I can post to get buy-in.
 Start with the demo.</pre></div>
 </section>
 
@@ -236,11 +261,188 @@ Start with the demo.</pre></div>
 
 </main>
 <script>
+/* state:begin */
+// Pure state functions. They do not touch the page or storage, and they never change their input.
+// Decision 0001 and the plan, "Data model", give the shapes. tests/state.test.mjs tests this block.
+var FableState = (function () {
+  var VERSION = 1;
+
+  function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
+  function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
+  function blanks(n) { return range(n).map(function () { return ''; }); }
+  function isIndex(i, n) { return typeof i === 'number' && i % 1 === 0 && i >= 0 && i < n; }
+  // Gives a copy of the state with a new entry for one block.
+  function withBlock(state, id, block) {
+    var guide = {};
+    Object.keys(state.guide).forEach(function (k) { guide[k] = state.guide[k]; });
+    guide[id] = block;
+    return { v: state.v, guide: guide, composer: state.composer };
+  }
+
+  // tokens: [{t: text} or {f: hint}], from the <pre> of one template.
+  // Gives {lines: [[piece]], hints: [hint]}. A piece is {t} or {f, i}; i is the place of the field in the block.
+  function parseTemplate(tokens) {
+    var lines = [[]], hints = [];
+    tokens.forEach(function (tok) {
+      if (typeof tok.f === 'string') {
+        lines[lines.length - 1].push({ f: tok.f, i: hints.length });
+        hints.push(tok.f);
+        return;
+      }
+      String(tok.t).split('\n').forEach(function (part, k) {
+        if (k > 0) lines.push([]);
+        if (part) lines[lines.length - 1].push({ t: part });
+      });
+    });
+    if (lines.length > 1 && lines[lines.length - 1].length === 0) lines.pop();
+    return { lines: lines, hints: hints };
+  }
+
+  function initialBlock(tpl) { return { order: range(tpl.lines.length), values: blanks(tpl.hints.length) }; }
+
+  function initialState(templates) {
+    var guide = {};
+    Object.keys(templates).forEach(function (id) { guide[id] = initialBlock(templates[id]); });
+    return { v: VERSION, guide: guide, composer: [] };
+  }
+
+  // Gives the lines of one block in the current order, with each field as {f, v}.
+  function guideLines(templates, state, id) {
+    var tpl = templates[id], block = state.guide[id];
+    return block.order.map(function (n) {
+      return tpl.lines[n].map(function (p) {
+        return p.f === undefined ? { t: p.t } : { f: p.f, v: block.values[p.i] };
+      });
+    });
+  }
+
+  // from and to are positions in the current order.
+  function moveLine(state, id, from, to) {
+    var block = state.guide[id];
+    if (!block) return state;
+    var n = block.order.length;
+    if (!isIndex(from, n) || !isIndex(to, n) || from === to) return state;
+    var order = block.order.slice();
+    var line = order.splice(from, 1)[0];
+    order.splice(to, 0, line);
+    return withBlock(state, id, { order: order, values: block.values });
+  }
+
+  // i is the place of the field in the block, not in the current order.
+  function setValue(state, id, i, value) {
+    var block = state.guide[id];
+    if (!block || !isIndex(i, block.values.length) || typeof value !== 'string') return state;
+    var values = block.values.slice();
+    values[i] = value;
+    return withBlock(state, id, { order: block.order, values: values });
+  }
+
+  function resetGuide(state, templates) {
+    return { v: state.v, guide: initialState(templates).guide, composer: state.composer };
+  }
+
+  // A blank field gives <hint>. blanks is the number of blank fields.
+  function promptText(lines) {
+    var count = 0;
+    var text = lines.map(function (line) {
+      return line.map(function (p) {
+        if (p.f === undefined) return p.t;
+        if (p.v) return p.v;
+        count++;
+        return '<' + p.f + '>';
+      }).join('');
+    }).join('\n');
+    return { text: text, blanks: count };
+  }
+
+  function isPermutation(order, n) {
+    if (!Array.isArray(order) || order.length !== n) return false;
+    var seen = {};
+    return order.every(function (x) {
+      if (!isIndex(x, n) || seen[x]) return false;
+      seen[x] = true;
+      return true;
+    });
+  }
+
+  // saved is untrusted: it comes from storage. A block that does not match its template gets its original order.
+  // The values stay only if the number of fields is the same.
+  function migrate(saved, templates) {
+    var state = initialState(templates);
+    if (!isObj(saved) || saved.v !== VERSION || !isObj(saved.guide)) return state;
+    Object.keys(templates).forEach(function (id) {
+      var tpl = templates[id], old = saved.guide[id];
+      if (!isObj(old)) return;
+      var values = old.values;
+      var okValues = Array.isArray(values) && values.length === tpl.hints.length &&
+        values.every(function (x) { return typeof x === 'string'; });
+      state.guide[id] = {
+        order: isPermutation(old.order, tpl.lines.length) ? old.order.slice() : range(tpl.lines.length),
+        values: okValues ? values.slice() : blanks(tpl.hints.length)
+      };
+    });
+    return state;
+  }
+
+  return { parseTemplate: parseTemplate, initialState: initialState, guideLines: guideLines, moveLine: moveLine,
+    setValue: setValue, resetGuide: resetGuide, promptText: promptText, migrate: migrate };
+})();
+/* state:end */
 (function () {
-  var PREFIX = 'fable-guide:';
-  function load(key) { try { return JSON.parse(localStorage.getItem(PREFIX + key)); } catch (e) { return null; } }
-  function save(key, val) { try { localStorage.setItem(PREFIX + key, JSON.stringify(val)); } catch (e) {} }
-  function drop(key) { try { localStorage.removeItem(PREFIX + key); } catch (e) {} }
+  var St = FableState;
+  var KEY = 'fable-guide:state:v1';
+  var UNDO_MS = 10000;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function button(label, cls, aria) {
+    var b = el('button', cls, label);
+    b.type = 'button';
+    if (aria) b.setAttribute('aria-label', aria);
+    return b;
+  }
+
+  // Screen reader messages.
+  var live = el('div', 'sr-only');
+  live.setAttribute('aria-live', 'polite');
+  document.body.appendChild(live);
+  function say(msg) { live.textContent = ''; setTimeout(function () { live.textContent = msg; }, 30); }
+
+  // Templates come from the <pre> of each .tpl block. The HTML stays the source of the text.
+  var templates = {}, blocks = {}, ids = [];
+  document.querySelectorAll('.tpl[data-tpl]').forEach(function (box) {
+    var id = box.getAttribute('data-tpl'), pre = box.querySelector('pre'), tokens = [];
+    pre.childNodes.forEach(function (n) {
+      if (n.nodeType === 1 && n.classList.contains('field')) tokens.push({ f: n.getAttribute('data-hint') });
+      else tokens.push({ t: n.textContent });
+    });
+    templates[id] = St.parseTemplate(tokens);
+    var list = el('div', 'lines');
+    list.setAttribute('role', 'list');
+    var bar = el('div', 'tools'), copyBtn = button('Copy', 'tool primary');
+    bar.appendChild(copyBtn);
+    box.insertBefore(bar, pre);
+    pre.replaceWith(list);
+    blocks[id] = { box: box, list: list, copyBtn: copyBtn };
+    ids.push(id);
+    copyBtn.addEventListener('click', function () { copyBlock(id); });
+  });
+
+  // Storage. If storage fails, the page still works, and it says so one time.
+  var state, warned = false;
+  try { state = St.migrate(JSON.parse(localStorage.getItem(KEY)), templates); }
+  catch (e) { state = St.migrate(null, templates); }
+  function commit(next) {
+    state = next;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch (e) {
+      if (!warned) { warned = true; showNotice(toolsNotice, "Changes won't be saved in this browser."); }
+    }
+  }
 
   var plainOnly = (function () {
     var d = document.createElement('div');
@@ -248,124 +450,275 @@ Start with the demo.</pre></div>
     return d.contentEditable === 'plaintext-only';
   })();
 
-  function setupField(f, onChange) {
+  function makeField(hint, value, onChange) {
+    var f = el('span', 'field', value);
+    f.setAttribute('data-hint', hint);
+    f.setAttribute('role', 'textbox');
+    f.setAttribute('aria-label', hint);
+    f.tabIndex = 0;
     f.contentEditable = plainOnly ? 'plaintext-only' : 'true';
     f.spellcheck = false;
     if (!plainOnly) {
       f.addEventListener('paste', function (e) {
         e.preventDefault();
-        var txt = (e.clipboardData || window.clipboardData).getData('text');
-        document.execCommand('insertText', false, txt);
+        document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text'));
       });
     }
     f.addEventListener('input', function () {
-      if (f.textContent === '' || f.textContent === '\n') f.textContent = '';
+      if (f.textContent === '\n') f.textContent = '';
       f.classList.remove('missing');
-      onChange();
+      onChange(f.textContent.replace(/\n+$/, ''));
+    });
+    return f;
+  }
+
+  // lifted: the line that the keyboard picked up. {id, line, before}; line is the original line number.
+  var lifted = null, rendering = false;
+
+  function renderBlock(id) {
+    var b = blocks[id], order = state.guide[id].order, lines = St.guideLines(templates, state, id), n = lines.length;
+    rendering = true;
+    b.list.textContent = '';
+    lines.forEach(function (line, pos) {
+      var num = order[pos], row = el('div', 'row');
+      row.setAttribute('role', 'listitem');
+      row.setAttribute('data-line', num);
+      var isLifted = lifted && lifted.id === id && lifted.line === num;
+      var handle = button('⋮⋮', 'handle', 'Line ' + (pos + 1) + ' of ' + n + '. Press Space to move it.');
+      handle.setAttribute('aria-pressed', isLifted ? 'true' : 'false');
+      if (isLifted) row.classList.add('lifted');
+      var text = el('span', 'text');
+      templates[id].lines[num].forEach(function (p, k) {
+        if (p.f === undefined) { text.appendChild(document.createTextNode(p.t)); return; }
+        text.appendChild(makeField(p.f, line[k].v, function (v) { commit(St.setValue(state, id, p.i, v)); }));
+      });
+      var acts = el('span', 'acts');
+      var up = button('↑', 'act up', 'Move line up'), down = button('↓', 'act down', 'Move line down');
+      if (pos === 0) up.setAttribute('aria-disabled', 'true');
+      if (pos === n - 1) down.setAttribute('aria-disabled', 'true');
+      up.addEventListener('click', function () { moveBy(id, pos, -1, '.up'); });
+      down.addEventListener('click', function () { moveBy(id, pos, 1, '.down'); });
+      acts.appendChild(up);
+      acts.appendChild(down);
+      row.appendChild(handle);
+      row.appendChild(text);
+      row.appendChild(acts);
+      b.list.appendChild(row);
+      wireHandle(handle, row, id, pos, num, n);
+    });
+    rendering = false;
+  }
+  function renderAll() { ids.forEach(renderBlock); }
+
+  function focusIn(id, num, sel) {
+    var row = blocks[id].list.querySelector('[data-line="' + num + '"]');
+    if (row) row.querySelector(sel).focus();
+  }
+
+  // Moves the line at pos by delta, and keeps the focus on the same control of the moved line.
+  function moveBy(id, pos, delta, sel) {
+    var num = state.guide[id].order[pos], n = state.guide[id].order.length, next = St.moveLine(state, id, pos, pos + delta);
+    if (next === state) return;
+    commit(next);
+    renderBlock(id);
+    focusIn(id, num, sel);
+    say('Line moved to position ' + (pos + delta + 1) + ' of ' + n + '.');
+  }
+
+  function wireHandle(handle, row, id, pos, num, n) {
+    // A click from the keyboard has detail 0. A mouse click on the handle does nothing.
+    handle.addEventListener('click', function (e) {
+      if (e.detail !== 0) return;
+      if (lifted && lifted.id === id && lifted.line === num) {
+        lifted = null;
+        renderBlock(id);
+        focusIn(id, num, '.handle');
+        say('Line dropped at position ' + (pos + 1) + ' of ' + n + '.');
+      } else {
+        lifted = { id: id, line: num, before: state };
+        renderBlock(id);
+        focusIn(id, num, '.handle');
+        say('Line picked up at position ' + (pos + 1) + ' of ' + n +
+          '. Use the arrow keys to move it, Space to drop it, Escape to cancel.');
+      }
+    });
+    handle.addEventListener('keydown', function (e) {
+      if (!lifted || lifted.id !== id || lifted.line !== num) return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        moveBy(id, pos, e.key === 'ArrowUp' ? -1 : 1, '.handle');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        var back = lifted.before.guide[id].order.indexOf(num);
+        commit(St.moveLine(state, id, pos, back));
+        lifted = null;
+        renderBlock(id);
+        focusIn(id, num, '.handle');
+        say('Move cancelled. The line is at position ' + (back + 1) + ' of ' + n + '.');
+      }
+    });
+    // Focus leaves the handle: the line drops where it is. No new render, so the focus can go to the next control.
+    handle.addEventListener('blur', function () {
+      if (rendering || !lifted || lifted.id !== id || lifted.line !== num) return;
+      lifted = null;
+      row.classList.remove('lifted');
+      handle.setAttribute('aria-pressed', 'false');
+    });
+    handle.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      handle.setPointerCapture(e.pointerId);
+      drag = { id: id, from: pos, row: row, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX,
+        y: e.clientY, active: false, ins: null };
     });
   }
 
-  function makeButton(label, cls) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'tool' + (cls ? ' ' + cls : ''); b.textContent = label;
-    return b;
+  // Pointer drag inside one block. The handle holds the pointer capture, so the events come to the handle.
+  var drag = null, dragLabel = el('div', 'drag-label'), dropLine = el('div', 'drop-line');
+  dragLabel.setAttribute('aria-hidden', 'true');
+
+  function updateDrag() {
+    dragLabel.style.left = drag.x + 14 + 'px';
+    dragLabel.style.top = drag.y + 14 + 'px';
+    var list = blocks[drag.id].list, r = list.getBoundingClientRect();
+    var over = drag.x >= r.left && drag.x <= r.right && drag.y >= r.top - 24 && drag.y <= r.bottom + 24;
+    document.body.classList.toggle('no-drop', !over);
+    if (!over) {
+      drag.ins = null;
+      dragLabel.textContent = 'No drop';
+      dropLine.hidden = true;
+      return;
+    }
+    var rows = list.children, ins = rows.length, y;
+    for (var i = 0; i < rows.length; i++) {
+      var rr = rows[i].getBoundingClientRect();
+      if (drag.y < rr.top + rr.height / 2) { ins = i; break; }
+    }
+    y = ins < rows.length ? rows[ins].getBoundingClientRect().top : rows[rows.length - 1].getBoundingClientRect().bottom;
+    drag.ins = ins;
+    dragLabel.textContent = 'Move';
+    dropLine.hidden = false;
+    dropLine.style.left = r.left + 6 + 'px';
+    dropLine.style.width = r.width - 12 + 'px';
+    dropLine.style.top = y - 1 + 'px';
   }
 
-  var counts = {};
-  document.querySelectorAll('.tpl').forEach(function (box) {
-    var section = box.closest('section');
-    var sid = section ? section.id : 'page';
-    counts[sid] = (counts[sid] || 0) + 1;
-    var key = sid + '-' + counts[sid];
-    var pre = box.querySelector('pre');
-    var original = pre.innerHTML;
-    var area = document.createElement('textarea');
-    area.className = 'edit'; area.hidden = true; area.spellcheck = false;
-    area.setAttribute('aria-label', 'Template text');
-    box.appendChild(area);
+  // The page scrolls when the pointer is near the top or the bottom edge.
+  function scrollTick() {
+    if (!drag || !drag.active) return;
+    var edge = 60, v = 0;
+    if (drag.y < edge) v = -Math.ceil((edge - drag.y) / 4);
+    else if (drag.y > window.innerHeight - edge) v = Math.ceil((drag.y - window.innerHeight + edge) / 4);
+    if (v) { window.scrollBy({ top: v, behavior: 'instant' }); updateDrag(); }
+    drag.raf = requestAnimationFrame(scrollTick);
+  }
 
-    var bar = document.createElement('div'); bar.className = 'tools';
-    var copyBtn = makeButton('Copy', 'primary');
-    var editBtn = makeButton('Edit text');
-    var resetBtn = makeButton('Reset');
-    bar.appendChild(editBtn); bar.appendChild(resetBtn); bar.appendChild(copyBtn);
-    box.insertBefore(bar, pre);
+  function endDrag() {
+    if (!drag) return;
+    if (drag.raf) cancelAnimationFrame(drag.raf);
+    drag.row.classList.remove('dragged');
+    document.body.classList.remove('dragging', 'no-drop');
+    if (dragLabel.parentNode) dragLabel.remove();
+    if (dropLine.parentNode) dropLine.remove();
+    drag = null;
+  }
 
-    function fields() { return Array.prototype.slice.call(pre.querySelectorAll('.field')); }
-    function hints() { return fields().map(function (f) { return f.getAttribute('data-hint'); }); }
-    var allHints = hints();
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    if (!drag.active) {
+      if (Math.abs(drag.x - drag.x0) + Math.abs(drag.y - drag.y0) < 5) return;
+      drag.active = true;
+      drag.row.classList.add('dragged');
+      document.body.classList.add('dragging');
+      document.body.appendChild(dropLine);
+      document.body.appendChild(dragLabel);
+      drag.raf = requestAnimationFrame(scrollTick);
+    }
+    updateDrag();
+  });
+  document.addEventListener('pointerup', function (e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    var d = drag;
+    endDrag();
+    if (!d.active || d.ins === null) return;
+    var to = d.ins > d.from ? d.ins - 1 : d.ins, next = St.moveLine(state, d.id, d.from, to);
+    if (next === state) return;
+    commit(next);
+    renderBlock(d.id);
+    say('Line moved to position ' + (to + 1) + ' of ' + state.guide[d.id].order.length + '.');
+  });
+  document.addEventListener('pointercancel', endDrag);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && drag && drag.active) { endDrag(); say('Move cancelled.'); }
+  });
 
-    function fillText() {
-      var out = '';
-      pre.childNodes.forEach(function (n) {
-        if (n.nodeType === 3) out += n.nodeValue;
-        else if (n.classList && n.classList.contains('field')) {
-          var v = n.textContent.replace(/\n+$/, '');
-          out += v ? v : '<' + n.getAttribute('data-hint') + '>';
-        } else out += n.textContent;
-      });
-      return out;
+  // A notice with an optional Undo button. A new notice replaces the old one, and the old Undo goes away.
+  function showNotice(box, msg, undo) {
+    clearTimeout(box.timer);
+    box.textContent = msg;
+    if (undo) {
+      var b = button('Undo', 'tool');
+      b.addEventListener('click', function () { box.textContent = ''; undo(); });
+      box.appendChild(document.createTextNode(' '));
+      box.appendChild(b);
+      box.timer = setTimeout(function () { box.textContent = ''; }, UNDO_MS);
     }
-    function inEdit() { return !area.hidden; }
-    function currentText() { return inEdit() ? area.value : fillText(); }
-    function blanksLeft(text) {
-      return allHints.filter(function (h) { return text.indexOf('<' + h + '>') !== -1; }).length;
-    }
-    function persist() {
-      if (inEdit()) save(key, { mode: 'edit', text: area.value });
-      else save(key, { mode: 'fill', values: fields().map(function (f) { return f.textContent; }) });
-    }
-    function grow() { area.style.height = 'auto'; area.style.height = area.scrollHeight + 2 + 'px'; }
-    function enterEdit(text) {
-      area.value = text; pre.hidden = true; area.hidden = false; editBtn.hidden = true;
-      grow();
-    }
-    function resetAll() {
-      pre.innerHTML = original; fields().forEach(function (f) { setupField(f, persist); });
-      area.hidden = true; area.value = ''; pre.hidden = false; editBtn.hidden = false;
-      drop(key);
-    }
+  }
 
-    fields().forEach(function (f) { setupField(f, persist); });
-    var state = load(key);
-    if (state && state.mode === 'edit' && typeof state.text === 'string') enterEdit(state.text);
-    else if (state && state.mode === 'fill' && Array.isArray(state.values)) {
-      fields().forEach(function (f, i) { if (typeof state.values[i] === 'string') f.textContent = state.values[i]; });
-    }
-
-    area.addEventListener('input', function () { grow(); persist(); });
-    editBtn.addEventListener('click', function () { enterEdit(fillText()); persist(); area.focus(); });
-    resetBtn.addEventListener('click', function () { resetAll(); });
-
-    var timer;
-    function flash(label, ok) {
-      copyBtn.textContent = label;
-      copyBtn.classList.toggle('done', ok);
-      clearTimeout(timer);
-      timer = setTimeout(function () { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('done'); }, 2200);
-    }
-    function selectFallback(text) {
-      var tmp = document.createElement('textarea');
-      tmp.className = 'edit fallback'; tmp.readOnly = true; tmp.value = text;
-      tmp.setAttribute('aria-label', 'Prompt text to copy');
-      box.appendChild(tmp);
-      tmp.style.height = tmp.scrollHeight + 2 + 'px';
-      tmp.focus(); tmp.select();
-      var done = function () { if (tmp.parentNode) tmp.parentNode.removeChild(tmp); };
-      tmp.addEventListener('copy', function () { setTimeout(done, 300); });
-      tmp.addEventListener('blur', done);
-      flash('Press Ctrl+C', false);
-    }
-    copyBtn.addEventListener('click', function () {
-      var text = currentText();
-      var left = blanksLeft(text);
-      if (!inEdit()) fields().forEach(function (f) { f.classList.toggle('missing', !f.textContent); });
-      var label = left ? 'Copied, ' + left + (left === 1 ? ' blank' : ' blanks') + ' left' : 'Copied';
-      try {
-        navigator.clipboard.writeText(text).then(function () { flash(label, !left); }, function () { selectFallback(text); });
-      } catch (e) { selectFallback(text); }
+  // Reset all, under the Contents list.
+  var guideTools = el('div', 'guide-tools'), toolsNotice = el('span', 'notice'), resetAllBtn = button('Reset all', 'tool');
+  toolsNotice.setAttribute('role', 'status');
+  guideTools.appendChild(toolsNotice);
+  guideTools.appendChild(resetAllBtn);
+  document.querySelector('nav').after(guideTools);
+  resetAllBtn.addEventListener('click', function () {
+    var before = state;
+    lifted = null;
+    commit(St.resetGuide(state, templates));
+    renderAll();
+    showNotice(toolsNotice, 'Guide reset.', function () {
+      commit(before);
+      renderAll();
+      say('Guide restored.');
+      resetAllBtn.focus();
     });
   });
+
+  // Copy of one block. A blank field gives <hint>.
+  function copyBlock(id) {
+    var b = blocks[id], r = St.promptText(St.guideLines(templates, state, id));
+    b.list.querySelectorAll('.field').forEach(function (f) { f.classList.toggle('missing', !f.textContent); });
+    var label = r.blanks ? 'Copied, ' + r.blanks + (r.blanks === 1 ? ' blank' : ' blanks') + ' left' : 'Copied';
+    try {
+      navigator.clipboard.writeText(r.text).then(function () { flash(b, label, !r.blanks); },
+        function () { selectFallback(b, r.text); });
+    } catch (e) { selectFallback(b, r.text); }
+  }
+  function flash(b, label, ok) {
+    b.copyBtn.textContent = label;
+    b.copyBtn.classList.toggle('done', ok);
+    clearTimeout(b.timer);
+    b.timer = setTimeout(function () { b.copyBtn.textContent = 'Copy'; b.copyBtn.classList.remove('done'); }, 2200);
+  }
+  // Without clipboard access, the text shows in a box, selected, for Ctrl+C.
+  function selectFallback(b, text) {
+    var tmp = el('textarea', 'edit fallback');
+    tmp.readOnly = true;
+    tmp.value = text;
+    tmp.setAttribute('aria-label', 'Prompt text to copy');
+    b.box.appendChild(tmp);
+    tmp.style.height = tmp.scrollHeight + 2 + 'px';
+    tmp.focus();
+    tmp.select();
+    var done = function () { if (tmp.parentNode) tmp.remove(); };
+    tmp.addEventListener('copy', function () { setTimeout(done, 300); });
+    tmp.addEventListener('blur', done);
+    flash(b, 'Press Ctrl+C', false);
+  }
+
+  renderAll();
 })();
 </script>
 </body>

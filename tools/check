@@ -45,6 +45,11 @@ check_local() {
     fail ".nojekyll is not a file"
   fi
   check_fable
+  if node --test "$root"/tests/*.test.mjs > /dev/null 2>&1; then
+    pass "unit tests pass"
+  else
+    fail "unit tests fail (run: node --test tests/*.test.mjs)"
+  fi
 }
 
 # Writes the targets of the in-page links of the text on stdin, one on each line.
@@ -57,10 +62,10 @@ ids() {
   grep -oE ' id="[^"]+"' | sed -E 's/ id="([^"]+)"/\1/'
 }
 
-# Writes the text lines of each <pre> template of the page on stdin, with the tags removed.
+# Writes the text lines of each <pre> in a class="tpl" block of the page on stdin, with the tags removed.
 template_lines() {
   awk '
-    /<pre>/ { inpre = 1; sub(/.*<pre>/, "") }
+    /class="tpl"[^>]*><pre>/ { inpre = 1; sub(/.*<pre>/, "") }
     inpre {
       line = $0
       last = sub(/<\/pre>.*/, "", line)
