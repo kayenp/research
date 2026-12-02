@@ -62,6 +62,8 @@ The plan, section "Proposed changes", parts 1 and 2, gives the full shapes. The 
 - The export file has `"format": "fable-guide-presets"` and `"version": 1`. Import treats the file as untrusted. It
   refuses a file of more than 1 MB, and it puts text into the page only as text.
 - The page ignores the old keys `fable-guide:<id>-<n>`.
+- Two tabs of the page stay in step through the `storage` event. A tab that gets a change from another tab
+  reads the new value and does not write back. `docs/implementation-notes.md` gives the details.
 
 ## Choices that the owner can still change
 - Load of a preset replaces the composer, with Undo. The alternative adds the lines at the end.

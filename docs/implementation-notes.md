@@ -91,3 +91,13 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   arguments. The field cuts longer text, puts the caret at the end, and shows a notice. Each guide block now has a
   notice next to its Copy button for this message. `migrate` cuts a stored guide value that is too long, and
   keeps the other values of the block.
+- **2026-12-02, after commit 4, two tabs.** The plan did not say what occurs with two tabs of the page. Each tab
+  read `localStorage` one time, at load. Each save then wrote the full value that the tab kept in memory. Thus a
+  save in an older tab removed the presets that a newer tab saved. Headless Chrome showed this: after tab B saved,
+  a new tab showed only the preset of tab B. Now each tab listens for the `storage` event. When another tab
+  changes the presets or the working state, the tab reads the new value and draws the page again. It does not
+  write back. Each Undo of the changed part goes away, because the Undo would put back the old value over the
+  change. An open Rename is cancelled, with the notice "Presets changed in another tab." A drag or a keyboard
+  pick-up stops. Headless Chrome showed that the `storage` event reaches a page that has a `file://` address.
+  Firefox and Safari are not verified. Two saves in the same moment, in two tabs, can still lose one save. A
+  person cannot do two saves so fast.

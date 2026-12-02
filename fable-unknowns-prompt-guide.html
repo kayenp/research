@@ -1290,6 +1290,33 @@ var FableState = (function () {
     flash(t, 'Press Ctrl+C', false);
   }
 
+  // Another tab changed the storage. This tab takes the new value, so that its next save keeps the change of the
+  // other tab. Each Undo of the changed part goes away, because it would put back the old value over the change.
+  // The tab does not write back, so two tabs do not answer each other.
+  function readKey(e, key) {
+    try { return JSON.parse(e.key === key ? e.newValue : localStorage.getItem(key)); } catch (x) { return null; }
+  }
+  window.addEventListener('storage', function (e) {
+    if (e.storageArea !== localStorage) return;
+    if (e.key === PKEY || e.key === null) {
+      var renaming = !!pre.list.querySelector('input');
+      dropUndo(pre.notice);
+      store = St.migratePresets(readKey(e, PKEY));
+      renderPresets();
+      if (renaming) tell('Presets changed in another tab.');
+    }
+    if (e.key === KEY || e.key === null) {
+      endDrag();
+      lifted = null;
+      dropUndo(toolsNotice);
+      dropUndo(comp.notice);
+      state = St.migrate(readKey(e, KEY), templates);
+      renderAll();
+      renderComposer();
+      updateBar();
+    }
+  });
+
   renderAll();
   renderComposer();
   renderPresets();
