@@ -65,7 +65,8 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   failed.
 - **2026-12-02, commit 4, a save with a name that exists.** The plan says that names are unique. It does not say
   what Save does if the name exists. The page refuses the save and tells the owner. It does not replace the old
-  preset.
+  preset. The owner confirmed this choice on 2026-12-02. To update a preset, the owner deletes or renames the old
+  preset, and then saves the new preset with the name.
 - **2026-12-02, commit 4, the length of a name.** The plan gave no limit. A name has a maximum of 100 characters
   after the trim. On import, the page cuts the base name, so that " (imported)" fits in the limit.
 - **2026-12-02, commit 4, a repeated imported name.** The plan gives "Name (imported)". If that name also exists,
