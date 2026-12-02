@@ -101,3 +101,13 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   pick-up stops. Headless Chrome showed that the `storage` event reaches a page that has a `file://` address.
   Firefox and Safari are not verified. Two saves in the same moment, in two tabs, can still lose one save. A
   person cannot do two saves so fast.
+
+## Checks
+- `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the
+  pages.
+- `tests/browser/drive.mjs` and `tests/browser/tabs.mjs` drive headless Chrome with real input events. They need
+  `google-chrome` on the `PATH` and Node 22 or newer. `tools/check` does not run them, because they need Chrome.
+- `node tests/browser/drive.mjs` runs the checks at 1280 px. `node tests/browser/drive.mjs 390` runs the checks of
+  a narrow width. `node tests/browser/tabs.mjs` runs the checks with two tabs of the page.
+- These checks do not replace the hand check of decision 0001, choice 10. A person still checks the drag in a real
+  browser.
