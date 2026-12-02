@@ -386,3 +386,44 @@ test('migratePresets reads a stored value as untrusted, and skips malformed pres
   const many = Array.from({ length: S.MAX_PRESETS + 3 }, (_, i) => ({ name: 'P' + i, saved: NOW, lines: [L2] }));
   assert.equal(S.migratePresets({ v: 1, presets: many }).presets.length, S.MAX_PRESETS);
 });
+
+// A field keeps at most MAX_VALUE characters. A hint has at most MAX_HINT characters.
+// Thus each field fits in cleanLine, which accepts a hint and a value of MAX_CHARS characters together.
+test('MAX_VALUE and MAX_HINT fit in MAX_CHARS, and each hint of the page has at most MAX_HINT characters', () => {
+  assert.equal(S.MAX_VALUE + S.MAX_HINT, S.MAX_CHARS);
+  const hints = [...page.matchAll(/data-hint="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(hints.length > 0);
+  hints.forEach((h) => assert.ok(h.length <= S.MAX_HINT, h));
+});
+
+test('setValue keeps a value of MAX_VALUE characters and refuses a longer value', () => {
+  const s = S.initialState(templates());
+  assert.equal(S.setValue(s, 'a', 0, 'x'.repeat(S.MAX_VALUE)).guide.a.values[0].length, S.MAX_VALUE);
+  assert.equal(S.setValue(s, 'a', 0, 'x'.repeat(S.MAX_VALUE + 1)), s);
+});
+
+test('setComposerValue keeps a value of MAX_VALUE characters and refuses a longer value', () => {
+  const s = S.copyToComposer(S.initialState(templates()), templates(), 'a', 0);
+  assert.equal(S.setComposerValue(s, 0, 1, 'x'.repeat(S.MAX_VALUE)).composer[0].pieces[1].v.length, S.MAX_VALUE);
+  assert.equal(S.setComposerValue(s, 0, 1, 'x'.repeat(S.MAX_VALUE + 1)), s);
+});
+
+test('migrate cuts a stored guide value that is too long, and keeps the other values and the order', () => {
+  const saved = { v: 1, guide: { a: { order: [1, 0], values: ['x'.repeat(S.MAX_VALUE + 50), 'dev', ''] } }, composer: [] };
+  const s = S.migrate(saved, templates());
+  eq(s.guide.a.order, [1, 0]);
+  assert.equal(s.guide.a.values[0].length, S.MAX_VALUE);
+  assert.equal(s.guide.a.values[1], 'dev');
+});
+
+test('a preset with values of MAX_VALUE characters survives a reload and an import of its own export', () => {
+  const tpls = templates(), long = 'y'.repeat(S.MAX_VALUE);
+  let s = S.setValue(S.initialState(tpls), 'a', 0, 'x'.repeat(S.MAX_VALUE + 1));
+  s = S.setValue(S.setValue(s, 'a', 0, long), 'a', 1, long);
+  s = S.copyToComposer(s, tpls, 'a', 0);
+  const store = S.savePreset(S.migratePresets(null), 'Big', s.composer, 'now');
+  assert.equal(S.migratePresets(plain(store)).presets.length, 1);
+  assert.equal(S.migrate(plain(s), tpls).composer.length, 1);
+  const r = S.importPresets(S.migratePresets(null), JSON.stringify(S.exportPresets(store, 'now')));
+  eq([r.added, r.skipped], [1, 0]);
+});

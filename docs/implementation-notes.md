@@ -81,3 +81,13 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 - **2026-12-02, commit 4, Rename.** The plan did not say how Rename works. The name changes to a text box in the
   list, as the edit of a composer line does. Enter or a click outside saves the name. Escape cancels it. The page
   uses no browser dialog, because a dialog blocks the page.
+- **2026-12-02, after commit 4, a limit on field values.** The review found that a field took text of any
+  length. But `cleanLine` refuses a field when its hint and its value have more than 10,000 characters together.
+  Thus a preset with a longer value saved, and then went away at the next load, with no message. An import of the
+  export of the page also skipped it. Now `setValue` and `setComposerValue` refuse a value of more than
+  `MAX_VALUE` (9,800) characters. A hint has a maximum of `MAX_HINT` (200) characters, and a test checks each hint
+  of the page. The proposal gave a limit for each hint, `fieldMax(hint)`. But `setValue` does not get the
+  templates, so it cannot find the hint. One fixed limit needs no change to the saved data or to the function
+  arguments. The field cuts longer text, puts the caret at the end, and shows a notice. Each guide block now has a
+  notice next to its Copy button for this message. `migrate` cuts a stored guide value that is too long, and
+  keeps the other values of the block.

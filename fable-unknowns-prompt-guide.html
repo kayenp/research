@@ -303,6 +303,9 @@ Start with the demo.</pre></div>
 // Decision 0001 and the plan, "Data model", give the shapes. tests/state.test.mjs tests this block.
 var FableState = (function () {
   var VERSION = 1;
+  // cleanLine accepts a hint and a value of MAX_CHARS characters together. A hint has at most MAX_HINT characters
+  // (tests/state.test.mjs checks the page), so a value of MAX_VALUE characters always loads again.
+  var MAX_LINES = 200, MAX_CHARS = 10000, MAX_HINT = 200, MAX_VALUE = MAX_CHARS - MAX_HINT;
 
   function isObj(x) { return x !== null && typeof x === 'object' && !Array.isArray(x); }
   function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); return a; }
@@ -368,7 +371,7 @@ var FableState = (function () {
   // i is the place of the field in the block, not in the current order.
   function setValue(state, id, i, value) {
     var block = state.guide[id];
-    if (!block || !isIndex(i, block.values.length) || typeof value !== 'string') return state;
+    if (!block || !isIndex(i, block.values.length) || typeof value !== 'string' || value.length > MAX_VALUE) return state;
     var values = block.values.slice();
     values[i] = value;
     return withBlock(state, id, { order: block.order, values: values });
@@ -403,7 +406,7 @@ var FableState = (function () {
   }
 
   // saved is untrusted: it comes from storage. A block that does not match its template gets its original order.
-  // The values stay only if the number of fields is the same.
+  // The values stay only if the number of fields is the same. A value longer than MAX_VALUE is cut.
   function migrate(saved, templates) {
     var state = initialState(templates);
     if (!isObj(saved) || saved.v !== VERSION || !isObj(saved.guide)) return state;
@@ -415,7 +418,7 @@ var FableState = (function () {
         values.every(function (x) { return typeof x === 'string'; });
       state.guide[id] = {
         order: isPermutation(old.order, tpl.lines.length) ? old.order.slice() : range(tpl.lines.length),
-        values: okValues ? values.slice() : blanks(tpl.hints.length)
+        values: okValues ? values.map(function (x) { return x.slice(0, MAX_VALUE); }) : blanks(tpl.hints.length)
       };
     });
     state.composer = cleanLines(saved.composer);
@@ -423,7 +426,6 @@ var FableState = (function () {
   }
 
   // The composer holds copies: {src: 'block:line', pieces: [{t} or {f, v}]}. src is only a label.
-  var MAX_LINES = 200, MAX_CHARS = 10000;
   function withComposer(state, composer) { return { v: state.v, guide: state.guide, composer: composer }; }
   function moved(list, from, to) {
     var a = list.slice();
@@ -456,7 +458,7 @@ var FableState = (function () {
   // k is the place of the piece in the line.
   function setComposerValue(state, n, k, value) {
     var line = state.composer[n];
-    if (!isIndex(n, state.composer.length) || typeof value !== 'string' || !line.pieces[k] || line.pieces[k].f === undefined) return state;
+    if (!isIndex(n, state.composer.length) || typeof value !== 'string' || value.length > MAX_VALUE || !line.pieces[k] || line.pieces[k].f === undefined) return state;
     var pieces = line.pieces.slice();
     pieces[k] = { f: pieces[k].f, v: value };
     return withLine(state, n, { src: line.src, pieces: pieces });
@@ -601,7 +603,8 @@ var FableState = (function () {
     setComposerValue: setComposerValue, editComposerLine: editComposerLine, removeComposerLine: removeComposerLine,
     clearComposer: clearComposer, MAX_NAME: MAX_NAME, MAX_PRESETS: MAX_PRESETS, MAX_FILE: MAX_FILE,
     migratePresets: migratePresets, savePreset: savePreset, findPreset: findPreset, loadPreset: loadPreset,
-    renamePreset: renamePreset, deletePreset: deletePreset, exportPresets: exportPresets, importPresets: importPresets };
+    renamePreset: renamePreset, deletePreset: deletePreset, exportPresets: exportPresets, importPresets: importPresets,
+    MAX_VALUE: MAX_VALUE, MAX_HINT: MAX_HINT };
 })();
 /* state:end */
 (function () {
@@ -642,14 +645,16 @@ var FableState = (function () {
     templates[id] = St.parseTemplate(tokens);
     var list = el('div', 'lines');
     list.setAttribute('role', 'list');
-    var bar = el('div', 'tools'), copyBtn = button('Copy', 'tool primary');
+    var bar = el('div', 'tools'), copyBtn = button('Copy', 'tool primary'), notice = el('span', 'notice');
+    notice.setAttribute('role', 'status');
+    bar.appendChild(notice);
     bar.appendChild(copyBtn);
     box.insertBefore(bar, pre);
     pre.replaceWith(list);
     // The label of the composer lines: "Step 1", or the first word of the heading, such as "References".
     var section = box.closest('section'), num = section && section.querySelector('.num');
     var name = num ? 'Step ' + num.textContent : section ? section.querySelector('h3').textContent.split(':')[0] : id;
-    blocks[id] = { box: box, list: list, copyBtn: copyBtn, name: name };
+    blocks[id] = { box: box, list: list, copyBtn: copyBtn, notice: notice, name: name };
     ids.push(id);
     copyBtn.addEventListener('click', function () { copyLines(blocks[id], St.guideLines(templates, state, id)); });
   });
@@ -774,7 +779,9 @@ var FableState = (function () {
     return d.contentEditable === 'plaintext-only';
   })();
 
-  function makeField(hint, value, onChange) {
+  // A field holds at most St.MAX_VALUE characters, so that each preset can load again. Longer text is cut.
+  var CUT_MSG = 'This field holds at most ' + St.MAX_VALUE.toLocaleString('en-US') + ' characters. The extra text was cut.';
+  function makeField(hint, value, onChange, notice) {
     var f = el('span', 'field', value);
     f.setAttribute('data-hint', hint);
     f.setAttribute('role', 'textbox');
@@ -791,7 +798,19 @@ var FableState = (function () {
     f.addEventListener('input', function () {
       if (f.textContent === '\n') f.textContent = '';
       f.classList.remove('missing');
-      onChange(f.textContent.replace(/\n+$/, ''));
+      var v = f.textContent.replace(/\n+$/, '');
+      if (v.length > St.MAX_VALUE) {
+        v = v.slice(0, St.MAX_VALUE);
+        f.textContent = v;
+        var r = document.createRange(), sel = window.getSelection();
+        r.selectNodeContents(f);
+        r.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(r);
+        showNotice(notice, CUT_MSG);
+        say(CUT_MSG);
+      }
+      onChange(v);
     });
     return f;
   }
@@ -843,7 +862,7 @@ var FableState = (function () {
       var num = order[pos], text = el('span', 'text');
       templates[id].lines[num].forEach(function (p, k) {
         if (p.f === undefined) { text.appendChild(document.createTextNode(p.t)); return; }
-        text.appendChild(makeField(p.f, line[k].v, function (v) { commit(St.setValue(state, id, p.i, v)); }));
+        text.appendChild(makeField(p.f, line[k].v, function (v) { commit(St.setValue(state, id, p.i, v)); }, b.notice));
       });
       var add = button('+', 'act add', 'Add line to composer');
       add.addEventListener('click', function () { addToComposer(id, pos); });
@@ -868,7 +887,7 @@ var FableState = (function () {
       var text = el('span', 'text');
       line.pieces.forEach(function (p, k) {
         if (p.f === undefined) { text.appendChild(document.createTextNode(p.t)); return; }
-        text.appendChild(makeField(p.f, p.v, function (v) { commit(St.setComposerValue(state, pos, k, v)); }));
+        text.appendChild(makeField(p.f, p.v, function (v) { commit(St.setComposerValue(state, pos, k, v)); }, comp.notice));
       });
       var edit = button('✎', 'act edit', 'Edit line as text'), del = button('✕', 'act del', 'Remove line');
       edit.addEventListener('click', function () { startEdit(pos); });
