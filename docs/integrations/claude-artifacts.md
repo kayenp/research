@@ -6,13 +6,14 @@ This note records the facts about the claude.ai artifact of the composer page. E
 ## Artifacts
 - **New artifact (confirmed 2026-12-02):** `9da1698a-f072-4413-ab3b-db4dd166dfa2`, address
   `https://claude.ai/artifact/LTxtGezVzQFHubqZM46HgM`. It is public. The first publish of 2026-12-02 held the page
-  of `main` `b58df22`, and the artifact was private to the owner then. Later on 2026-12-02, `get_artifact` gave
-  `"read": "public"`. The cause is not known.
+  of `main` `b58df22`, and the artifact was private to the owner then. Later on 2026-12-02, the owner made it
+  public.
 - **Publish of the Export and theme fix (confirmed 2026-12-02):** `declare_capabilities` with `{downloads: true}`
   gave version `1796264531-aede` and runtime contract 0.2.100. Then `publish_files` gave version `1796264541-76f7`.
   `list_files` gave the same sha256 as the local page of the fix commit.
-- **Old artifact (confirmed 2026-12-02):** `f022592b-c2fc-4d92-9cbb-d5c1429e5664`. It is public, and it holds the
-  page of 2026-11-28, before the composer. The owner will delete it.
+- **Old artifact (confirmed 2026-12-02):** `f022592b-c2fc-4d92-9cbb-d5c1429e5664`. It held the page of 2026-11-28,
+  before the composer. Later on 2026-12-02, `get_artifact` gave "not found" for it, and `list_artifacts` did not
+  show it.
 - The new page ignores the old storage keys `fable-guide:<id>-<n>` (decision 0001). Thus the field values of a
   reader of the old artifact do not show in the new page.
 
