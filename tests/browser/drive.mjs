@@ -1,6 +1,6 @@
 // Browser checks of the composer: drives headless Chrome over CDP with real input events.
 // Needs google-chrome on the PATH and Node 22 or newer (global WebSocket and fetch).
-// Run: node tests/browser/drive.mjs (80 checks at 1280 px), node tests/browser/drive.mjs 390 (10 checks, narrow).
+// Run: node tests/browser/drive.mjs (91 checks at 1280 px), node tests/browser/drive.mjs 390 (10 checks, narrow).
 // Exit 0: each check passed. Exit 1: a check failed.
 import { spawn } from 'node:child_process';
 import { rmSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -472,6 +472,56 @@ check('long value: a composer field also cuts, with a notice in the composer', a
 await js(`(()=>{const i=document.querySelector('.preset-save input'); i.value='Long'; document.querySelector('.preset-save button').click();})()`);
 await send('Page.reload'); await sleep(800);
 check('long value: the preset with the long value survives a reload', (await pnames()).split(',').includes('Long'), await pnames());
+
+// The claude.ai viewer sets data-theme on the root element. The attribute wins over the system setting.
+const bg = () => js(`getComputedStyle(document.body).backgroundColor`);
+const LIGHT = 'rgb(251, 250, 247)', DARK = 'rgb(23, 22, 20)';
+const scheme = (value) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value }] });
+await scheme('dark');
+check('theme: with no data-theme, a dark system gives the dark colors', (await bg()) === DARK, await bg());
+await js(`document.documentElement.dataset.theme = 'light'`);
+check('theme: data-theme="light" wins over a dark system', (await bg()) === LIGHT, await bg());
+await scheme('light');
+await js(`document.documentElement.dataset.theme = 'dark'`);
+check('theme: data-theme="dark" wins over a light system', (await bg()) === DARK, await bg());
+await js(`delete document.documentElement.dataset.theme`);
+check('theme: with no data-theme, a light system gives the light colors', (await bg()) === LIGHT, await bg());
+await send('Emulation.setEmulatedMedia', { features: [] });
+
+// A fake viewer: window.claude.use as the runtime contract 0.2.100 gives it. sessionStorage 'fake-mode' selects
+// the answer: 'null' (no downloads), or the error code of save, or nothing (save resolves "saved").
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+  window.__saves = [];
+  const mode = () => sessionStorage.getItem('fake-mode');
+  const downloads = Object.freeze({ save(req) { window.__saves.push(req);
+    return mode() ? Promise.reject({ code: mode(), message: mode() }) : Promise.resolve({ status: 'saved' }); } });
+  window.claude = { use: (name) => new Promise((r) => setTimeout(() => r(name === 'downloads' && mode() !== 'null' ? downloads : null), 50)) };
+})();` });
+const exportBtn = `[...document.querySelectorAll('.presets button')].find(b=>b.textContent==='Export')`;
+const exportShown = () => js(`getComputedStyle(${exportBtn}).display !== 'none'`);
+// Only export files count: Chrome can also write a temporary .crdownload file of its own to this folder.
+const dlCount = () => readdirSync(dl).filter((f) => f.startsWith('fable-guide-presets')).length;
+await send('Page.reload'); await sleep(800);
+const before = dlCount(), names = await pnames();
+await js(`${exportBtn}.click()`);
+await sleep(300);
+const saved = await js(`window.__saves.map(s => [s.filename, s.data])`);
+const sent = saved.length === 1 ? JSON.parse(saved[0][1]) : null;
+check('viewer: Export saves through the downloads capability, not a blob link', !!sent && /^fable-guide-presets-\d{4}-\d\d-\d\d\.json$/.test(saved[0][0]) &&
+  sent.format === 'fable-guide-presets' && sent.presets.map((p) => p.name).join(',') === names && dlCount() === before, `saves ${saved.length}, export files ${before} -> ${dlCount()}`);
+check('viewer: a save gives the notice "Exported"', (await pnotice()) === `Exported ${names.split(',').length} presets.`, await pnotice());
+for (const [code, text, shown] of [['declined', 'Export cancelled.', true], ['rate_limited', 'Wait a moment, then try Export again.', true],
+  ['unavailable', 'Export is not available here.', false]]) {
+  await js(`sessionStorage.setItem('fake-mode', '${code}')`);
+  await js(`${exportBtn}.click()`);
+  await sleep(100);
+  check(`viewer: the code ${code} gives "${text}"${shown ? '' : ' and hides Export'}`, (await pnotice()) === text && (await exportShown()) === shown,
+    `${await pnotice()} | shown ${await exportShown()}`);
+}
+await js(`sessionStorage.setItem('fake-mode', 'null')`);
+await send('Page.reload'); await sleep(800);
+check('viewer: with no downloads capability, Export is hidden and Import stays', !(await exportShown()) &&
+  (await js(`getComputedStyle([...document.querySelectorAll('.presets button')].find(b=>b.textContent==='Import')).display !== 'none'`)));
 
 check('no script errors', errors.length === 0, errors.join(' | '));
 await finish(fails ? 1 : 0);
