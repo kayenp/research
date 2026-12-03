@@ -117,6 +117,11 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   example by a script. `tabs.mjs` now also checks the real path with `Page.bringToFront`, for a line edit and for a
   Rename. In headless Chrome, `Page.bringToFront` on tab B fires `blur` on the edit box of tab A. Firefox and Safari
   are not verified.
+- **2026-12-02, open: Export and the theme in the claude.ai artifact.** The viewer does not let a page download a
+  file, and it sets `data-theme` on the root element. `docs/integrations/claude-artifacts.md` gives the facts. The
+  fix is not chosen. Export can save through the `downloads` capability, or it can copy the JSON to the clipboard
+  in the viewer. The theme rules can follow `data-theme`, as the old artifact did. Until a fix, Export in the
+  artifact says "Exported" and saves nothing.
 
 ## Checks
 - `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the
@@ -127,3 +132,5 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   a narrow width. `node tests/browser/tabs.mjs` runs the checks with two tabs of the page.
 - These checks do not replace the hand check of decision 0001, choice 10. A person still checks the drag in a real
   browser.
+- **Hand checks of 2026-12-02 (the owner):** the drawer slides up on a real phone. In real Chrome, an edited
+  composer line shows in both tabs after a tab switch.
