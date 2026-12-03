@@ -129,15 +129,17 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
 - **2026-12-02, the artifact is public.** The plan said to republish the private artifact `9da1698a-…`.
   `get_artifact` gave `"read": "public"` for it. `docs/integrations/claude-artifacts.md` recorded it as private. A
   publish to a public artifact sends the page to each person who has the link. Thus the session did not declare
-  the capability and did not publish. The owner then told the session to publish to the public artifact.
+  the capability and did not publish. The owner then told the session to publish to the public artifact. The
+  owner made the artifact public.
 
 ## Checks
 - `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the
   pages.
 - `tests/browser/drive.mjs` and `tests/browser/tabs.mjs` drive headless Chrome with real input events. They need
   `google-chrome` on the `PATH` and Node 22 or newer. `tools/check` does not run them, because they need Chrome.
-- `node tests/browser/drive.mjs` runs the checks at 1280 px, with the theme and fake-viewer checks at the end. `node tests/browser/drive.mjs 390` runs the checks of
-  a narrow width. `node tests/browser/tabs.mjs` runs the checks with two tabs of the page.
+- `node tests/browser/drive.mjs` runs the checks at 1280 px, with the theme and fake-viewer checks at the end.
+  `node tests/browser/drive.mjs 390` runs the checks of a narrow width. `node tests/browser/tabs.mjs` runs the
+  checks with two tabs of the page.
 - These checks do not replace the hand check of decision 0001, choice 10. A person still checks the drag in a real
   browser.
 - **Hand checks of 2026-12-02 (the owner):** the drawer slides up on a real phone. In real Chrome, an edited
