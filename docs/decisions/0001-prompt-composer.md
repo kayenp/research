@@ -43,7 +43,8 @@ The owner accepted the state model with the custom drag, and the JSON export of 
    page uses no browser dialog, because a `confirm()` dialog blocks the page.
 7. **Per-block Reset.** The page removes the Reset button of each block.
 8. **Presets.** The page keeps presets in `localStorage`. Export writes all presets to one JSON file. Import reads
-   such a file.
+   such a file. In the claude.ai viewer, Export saves through the `downloads` capability of the viewer
+   (`docs/implementation-notes.md`, Deviations).
 9. **Line splits.** Each template line holds one full sentence. The words do not change. Before this choice, some
    lines ended in the middle of a sentence.
 10. **Tests.** `node --test` tests the state functions through the Node `vm` module. The project adds no dependency.
@@ -72,7 +73,7 @@ The plan, section "Proposed changes", parts 1 and 2, gives the full shapes. The 
 - Import gives a name that exists the new name "Name (imported)".
 
 ## Revisit if
-- The script of the page becomes larger than 80 KB. On 2026-12-02, the script is 46.4 KB (46,443 bytes).
+- The script of the page becomes larger than 80 KB. On 2026-12-02, the script is 48.7 KB (48,710 bytes).
 - The touch drag fails on a real phone.
 - The owner uses the composer less than one time each week.
 

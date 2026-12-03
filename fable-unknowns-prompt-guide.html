@@ -12,13 +12,21 @@
   --a-bg: #e8eefb; --a-ink: #27408b; --b-bg: #fbf0d6; --b-ink: #7a5300; --c-bg: #e3f3e8; --c-ink: #1d6638;
   --s-bg: #ece6f7; --s-ink: #4b2f8a; --warn: #b42318;
 }
+/* The claude.ai viewer sets data-theme="light" or "dark" on the root element, or no attribute.
+   The attribute wins. With no attribute, the system setting wins. The two dark lists must stay the same. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #171614; --panel: #201f1c; --ink: #ece9e1; --soft: #a9a497; --line: #37352f;
     --accent: #e8926a; --accent-bg: #33231b; --code-bg: #2a2824;
     --a-bg: #1f2a47; --a-ink: #b3c5f5; --b-bg: #3a2e12; --b-ink: #edcf85; --c-bg: #1a3324; --c-ink: #a5dcb7;
     --s-bg: #2c2444; --s-ink: #cdbdf2; --warn: #ff8a7a;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #171614; --panel: #201f1c; --ink: #ece9e1; --soft: #a9a497; --line: #37352f;
+  --accent: #e8926a; --accent-bg: #33231b; --code-bg: #2a2824;
+  --a-bg: #1f2a47; --a-ink: #b3c5f5; --b-bg: #3a2e12; --b-ink: #edcf85; --c-bg: #1a3324; --c-ink: #a5dcb7;
+  --s-bg: #2c2444; --s-ink: #cdbdf2; --warn: #ff8a7a;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -1222,12 +1230,46 @@ var FableState = (function () {
     });
   }
 
+  // The claude.ai viewer blocks a download from a blob link. There, the page saves through the downloads capability
+  // of the viewer (runtime contract 0.2.100). Only the viewer has window.claude, so a page on a disk or on a site keeps
+  // the blob link. use() resolves later, never during this first run, and null means "this view cannot save".
+  var viewer = window.claude && typeof window.claude.use === 'function', downloads = null, downloadsReady = null;
+  function hideExport() {
+    var focused = document.activeElement === pre.exportBtn;
+    pre.exportBtn.hidden = true;
+    if (focused) pre.importBtn.focus();
+  }
+  if (viewer) {
+    downloadsReady = Promise.resolve().then(function () { return window.claude.use('downloads'); })
+      .catch(function () { return null; })
+      .then(function (d) { downloads = d; if (!d) hideExport(); return d; });
+  }
+  var SAVE_ERRORS = { declined: 'Export cancelled.', rate_limited: 'Wait a moment, then try Export again.' };
+  function saveInViewer(d, filename, text, count) {
+    d.save({ filename: filename, data: text }).then(function () {
+      tell('Exported ' + plural(count, 'preset') + '.');
+    }, function (e) {
+      var code = e && e.code;
+      if (SAVE_ERRORS[code]) { tell(SAVE_ERRORS[code]); return; }
+      // Each other code means that saves do not work in this view, or a fault that a retry does not fix.
+      tell('Export is not available here.');
+      hideExport();
+    });
+  }
+
   pre.exportBtn.addEventListener('click', function () {
     if (!store.presets.length) { tell('No presets to export.'); return; }
     var now = new Date().toISOString(), text = JSON.stringify(St.exportPresets(store, now), null, 2);
+    var filename = 'fable-guide-presets-' + now.slice(0, 10) + '.json', count = store.presets.length;
+    if (viewer) {
+      // A save in the click handler can skip the confirmation of the viewer, so the page calls it at once when it can.
+      if (downloads) saveInViewer(downloads, filename, text, count);
+      else downloadsReady.then(function (d) { if (d) saveInViewer(d, filename, text, count); });
+      return;
+    }
     var url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = el('a');
     a.href = url;
-    a.download = 'fable-guide-presets-' + now.slice(0, 10) + '.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();

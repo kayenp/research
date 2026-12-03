@@ -117,18 +117,26 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   example by a script. `tabs.mjs` now also checks the real path with `Page.bringToFront`, for a line edit and for a
   Rename. In headless Chrome, `Page.bringToFront` on tab B fires `blur` on the edit box of tab A. Firefox and Safari
   are not verified.
-- **2026-12-02, open: Export and the theme in the claude.ai artifact.** The viewer does not let a page download a
-  file, and it sets `data-theme` on the root element. `docs/integrations/claude-artifacts.md` gives the facts. The
-  fix is not chosen. Export can save through the `downloads` capability, or it can copy the JSON to the clipboard
-  in the viewer. The theme rules can follow `data-theme`, as the old artifact did. Until a fix, Export in the
-  artifact says "Exported" and saves nothing.
+- **2026-12-02, Export and the theme in the claude.ai artifact.** The viewer does not let a page download a file,
+  and it sets `data-theme` on the root element. `docs/integrations/claude-artifacts.md` gives the facts. The owner
+  chose the `downloads` capability. The other options were a copy of the JSON to the clipboard, and no Export in
+  the viewer. The page uses the capability only when `window.claude` has `use`. Thus the page on a disk or on a
+  site keeps the `blob:` link. If the viewer gives no namespace, or a save rejects with a code that a retry does
+  not fix, the page hides Export. Import stays. The theme rules follow `data-theme` when it is set, and the system
+  setting when it is not set. The CSS holds the dark colors two times, one time for each case. A change to one
+  list must also change the other list. `drive.mjs` checks the two cases with a fake `window.claude`. The fake
+  shows only the reading of the contract. Nobody tried the real viewer.
+- **2026-12-02, the artifact is public.** The plan said to republish the private artifact `9da1698a-…`.
+  `get_artifact` gave `"read": "public"` for it. `docs/integrations/claude-artifacts.md` recorded it as private. A
+  publish to a public artifact sends the page to each person who has the link. Thus the session did not declare
+  the capability and did not publish. The owner then told the session to publish to the public artifact.
 
 ## Checks
 - `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the
   pages.
 - `tests/browser/drive.mjs` and `tests/browser/tabs.mjs` drive headless Chrome with real input events. They need
   `google-chrome` on the `PATH` and Node 22 or newer. `tools/check` does not run them, because they need Chrome.
-- `node tests/browser/drive.mjs` runs the checks at 1280 px. `node tests/browser/drive.mjs 390` runs the checks of
+- `node tests/browser/drive.mjs` runs the checks at 1280 px, with the theme and fake-viewer checks at the end. `node tests/browser/drive.mjs 390` runs the checks of
   a narrow width. `node tests/browser/tabs.mjs` runs the checks with two tabs of the page.
 - These checks do not replace the hand check of decision 0001, choice 10. A person still checks the drag in a real
   browser.
