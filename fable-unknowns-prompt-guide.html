@@ -1296,8 +1296,10 @@ var FableState = (function () {
   // Another tab changed the storage. This tab takes the new value, so that its next save keeps the change of the
   // other tab. Each Undo of the changed key goes away, because it would put back the old value over the change.
   // The working state is one key, so a change to it removes the Undo of the guide and of the composer.
-  // An open Rename or line edit is lost, and the tab tells why. The tab does not write back, so two tabs do not
-  // answer each other.
+  // An open Rename or line edit is lost, and the tab tells why. This occurs only if the other tab writes while this tab
+  // keeps the focus, for example by a script. A person must bring the other tab to the front first, and then the blur
+  // of the edit box saves the edit before the change comes. The tab does not write back, so two tabs do not answer
+  // each other.
   function readKey(e, key) {
     try { return JSON.parse(e.key === key ? e.newValue : localStorage.getItem(key)); } catch (x) { return null; }
   }

@@ -107,7 +107,16 @@ Branch: `feat/prompt-composer`, made from `a19e1af`.
   another tab changes the working state while the owner edits a composer line, the edit goes away. Before this
   fix, the text was lost with no notice, and the focus went to the page body. Now the composer shows the notice
   "The composer changed in another tab." The edit still goes away, because a merge of the two states needs much
-  more code for a rare case. The typed text does not go into the storage, so the change of the other tab stays.
+  more code for a rare case. In this case, the typed text does not go into the storage, so the change of the other
+  tab stays.
+- **2026-12-02, after the build, the real path of an open edit and two tabs.** The hand check in real Chrome showed
+  no notice. A person must click or type in tab B to change the state. Thus tab A loses the focus first, and the
+  `blur` of the edit box saves the edit. Tab B then gets the text through the `storage` event, and nothing is lost.
+  Rename works in the same way. The check of the entry above never moves the focus, so it reaches a path that a
+  person does not reach by hand. The notice stays, because a write while tab A keeps the focus is possible, for
+  example by a script. `tabs.mjs` now also checks the real path with `Page.bringToFront`, for a line edit and for a
+  Rename. In headless Chrome, `Page.bringToFront` on tab B fires `blur` on the edit box of tab A. Firefox and Safari
+  are not verified.
 
 ## Checks
 - `node --test tests/state.test.mjs` tests the state functions. `tools/check` runs these tests and checks the

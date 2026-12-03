@@ -53,7 +53,7 @@ async function tab() {
     return r.result.result.value;
   };
   await sleep(800);
-  return { js };
+  return { js, send };
 }
 let fails = 0;
 const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : ' ' + extra}`); if (!ok) fails++; };
@@ -112,16 +112,46 @@ try {
     await sleep(300);
     check('state: a composer change in tab B removes the Clear Undo in tab A', clearUndo && !(await undoWith(a, 'Composer cleared.')) && (await rows(a)) === 1,
       `undo before ${clearUndo}, after ${await undoWith(a, 'Composer cleared.')}, rows ${await rows(a)}`);
-    // 3. An open line edit in tab A is lost when tab B changes the state, so tab A tells why.
+    // 3. A rare path: tab B changes the state while tab A keeps the focus, for example by a script. An open line edit
+    // in tab A is then lost, so tab A tells why. A person does not reach this path: see checks 4 and 5.
     await a.js(`document.querySelector('.comp-lines .row .edit').click()`);
     await a.js(`(()=>{const t=document.querySelector('.comp-lines textarea.edit'); t.select(); document.execCommand('insertText', false, 'half typed');})()`);
     await b.js(`document.querySelector('[data-tpl] .act.add').click()`);
     await sleep(300);
     const compNotice = await a.js(`document.querySelector('.composer .tools .notice').textContent`);
-    check('state: an open line edit in tab A ends with a notice when tab B changes the state',
+    check('state: an open line edit in tab A ends with a notice when tab B changes the state while tab A keeps the focus',
       compNotice === 'The composer changed in another tab.' && !(await a.js(`!!document.querySelector('.comp-lines textarea')`)) && (await rows(a)) === 2 &&
       !(await b.js(`localStorage.getItem('fable-guide:state:v1').includes('half typed')`)),
       `notice '${compNotice}', rows ${await rows(a)}`);
+    // 4 and 5. The real path: a person must bring tab B to the front to change it. Then the edit box of tab A loses
+    // the focus, and the blur saves the edit before tab B changes the state. Nothing is lost, and no notice shows.
+    const front = async (t) => { await t.send('Page.bringToFront'); await sleep(300); };
+    const firstLine = (t) => t.js(`document.querySelector('.comp-lines > .row .text').textContent`);
+    await front(a);
+    await a.js(`document.querySelector('.comp-lines .row .edit').click()`);
+    await a.js(`(()=>{const t=document.querySelector('.comp-lines textarea.edit'); t.select(); document.execCommand('insertText', false, 'Typed in A.');})()`);
+    await front(b);
+    const shownInB = (await firstLine(b)).includes('Typed in A.');
+    const rowsBefore = await rows(b);
+    await b.js(`document.querySelector('[data-tpl] .act.add').click()`);
+    await sleep(300);
+    const compNotice4 = await a.js(`document.querySelector('.composer .tools .notice').textContent`);
+    check('state: a tab switch saves an open line edit, and tab B shows it', shownInB && (await rows(a)) === rowsBefore + 1 &&
+      (await firstLine(a)).includes('Typed in A.') && !(await a.js(`!!document.querySelector('.comp-lines textarea')`)) &&
+      compNotice4 !== 'The composer changed in another tab.',
+      `shown in B ${shownInB}, rows ${await rows(a)} of ${rowsBefore + 1}, line A '${await firstLine(a)}', notice '${compNotice4}'`);
+    await front(a);
+    await a.js(`document.querySelector('.p-ren').click()`);
+    await a.js(`(()=>{const i=document.querySelector('.preset-list input'); i.select(); document.execCommand('insertText', false, 'Renamed in A');})()`);
+    await front(b);
+    const renamedInB = (await names(b)).split(',').includes('Renamed in A');
+    await save(b, 'From B3');
+    await sleep(300);
+    const preNotice5 = await a.js(`document.querySelector('.presets .notice').textContent`);
+    check('presets: a tab switch saves an open rename, and tab B shows it', renamedInB &&
+      (await names(a)).split(',').includes('Renamed in A') && (await names(a)).split(',').includes('From B3') &&
+      !(await a.js(`!!document.querySelector('.preset-list input')`)) && preNotice5 !== 'Presets changed in another tab.',
+      `renamed in B ${renamedInB}, names A '${await names(a)}', notice '${preNotice5}'`);
     check('no script errors', errors.length === 0, errors.join(' | '));
   }
 } catch (e) { console.log(`FAIL the driver stopped: ${e.message}`); fails++; }
